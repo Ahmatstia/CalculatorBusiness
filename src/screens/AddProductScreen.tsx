@@ -4,7 +4,6 @@ import {
   ScrollView,
   Text,
   TouchableOpacity,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -12,7 +11,6 @@ import {
 } from "react-native";
 import {
   TextInput,
-  Button,
   Card,
   SegmentedButtons,
   Snackbar,
@@ -91,7 +89,7 @@ const relevantTips = [
   },
 ];
 
-export default function AddProductScreen() {
+export default function AddProductScreen({ navigation }: any) {
   // === STATE ===
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [product, setProduct] = useState<Partial<Product>>({
@@ -265,6 +263,10 @@ export default function AddProductScreen() {
     }));
   };
 
+  const formatCurrency = (value: number) => {
+    return value.toLocaleString("id-ID");
+  };
+
   const handleNextStep = () => {
     if (step === 1 && !product.name) {
       showSnackbar("Kasih nama dulu produknya ya!");
@@ -396,6 +398,30 @@ export default function AddProductScreen() {
     "Set target penjualan",
   ];
 
+  // Helper function untuk warna
+  const getColorStyle = (color: string, opacity: number = 1) => {
+    const colors: Record<string, string> = {
+      "rachel-purple": "#7B61FF",
+      "rachel-purple-light": "#9D8AFF",
+      "rachel-purple-dark": "#5A42CC",
+      "rachel-blue": "#5AC8FA",
+      "rachel-green": "#4CD964",
+      "rachel-orange": "#FF9500",
+      "rachel-yellow": "#FFCC00",
+      "rachel-pink": "#FF2D55",
+      "rachel-peach": "#FF9E7D",
+    };
+
+    const hex = colors[color] || colors["rachel-purple"];
+    if (opacity === 1) return hex;
+
+    // Convert hex to rgba
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+  };
+
   // === RENDER FUNCTIONS ===
   const renderEducationalTip = () => {
     const tip = relevantTips[showTipIndex];
@@ -403,11 +429,20 @@ export default function AddProductScreen() {
     return (
       <Animated.View
         entering={FadeInDown.duration(500)}
-        style={tw`mb-6 p-4 bg-gradient-to-r from-rachel-purple/5 to-rachel-blue/5 rounded-2xl border border-rachel-purple/10`}
+        style={[
+          tw`mb-6 p-4 rounded-2xl border`,
+          {
+            backgroundColor: "rgba(123, 97, 255, 0.05)",
+            borderColor: "rgba(123, 97, 255, 0.1)",
+          },
+        ]}
       >
         <View style={tw`flex-row items-center mb-2`}>
           <View
-            style={tw`w-10 h-10 rounded-full bg-rachel-purple/10 items-center justify-center mr-3`}
+            style={[
+              tw`w-10 h-10 rounded-full items-center justify-center mr-3`,
+              { backgroundColor: "rgba(123, 97, 255, 0.1)" },
+            ]}
           >
             <Icon name={tip.icon} size={20} color="#7B61FF" />
           </View>
@@ -422,7 +457,7 @@ export default function AddProductScreen() {
           <Chip
             compact
             textStyle={tw`text-xs`}
-            style={tw`bg-white border border-rachel-purple/20`}
+            style={tw`bg-white border border-gray-200`}
           >
             {tip.category}
           </Chip>
@@ -520,7 +555,12 @@ export default function AddProductScreen() {
 
       <TouchableOpacity
         onPress={handleNextStep}
-        style={tw`bg-gradient-to-r from-rachel-purple to-rachel-purple-dark py-4 rounded-xl shadow-lg`}
+        style={[
+          tw`py-4 rounded-xl shadow-lg`,
+          {
+            backgroundColor: product.name ? "#7B61FF" : "#9CA3AF",
+          },
+        ]}
         disabled={!product.name}
       >
         <View style={tw`flex-row items-center justify-center`}>
@@ -548,27 +588,48 @@ export default function AddProductScreen() {
           </Text>
         </View>
 
+        {/* Button untuk ke Kalkulator Modal Terpisah */}
+        <TouchableOpacity
+          onPress={() => navigation.navigate("ModalCalculator")}
+          style={[
+            tw`flex-row items-center justify-center py-4 mb-6 rounded-xl border border-gray-200`,
+            { backgroundColor: "rgba(90, 200, 250, 0.1)" },
+          ]}
+        >
+          <View
+            style={[
+              tw`w-12 h-12 rounded-full items-center justify-center mr-3`,
+              { backgroundColor: "rgba(90, 200, 250, 0.2)" },
+            ]}
+          >
+            <Icon name="calculator-variant" size={24} color="#5AC8FA" />
+          </View>
+          <View style={tw`flex-1`}>
+            <Text style={tw`font-bold text-gray-800`}>
+              Butuh Hitung Modal Cepat?
+            </Text>
+            <Text style={tw`text-gray-600 text-sm`}>
+              Buka kalkulator modal untuk hitung modal vs harga jual
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={20} color="#5AC8FA" />
+        </TouchableOpacity>
+
+        {/* Rincian Biaya Manual */}
         <Card style={tw`mb-6 border border-gray-100 shadow-sm rounded-2xl`}>
           <Card.Content style={tw`p-5`}>
-            <View style={tw`flex-row items-center mb-4`}>
-              <View
-                style={tw`w-10 h-10 rounded-full bg-rachel-blue/10 items-center justify-center mr-3`}
-              >
-                <Icon name="information" size={20} color="#5AC8FA" />
-              </View>
-              <View>
-                <Text style={tw`font-bold text-gray-800`}>Komponen Biaya</Text>
-                <Text style={tw`text-gray-600 text-sm`}>
-                  Detail semua biaya yang diperlukan
-                </Text>
-              </View>
-            </View>
+            <Text style={tw`font-bold text-gray-800 mb-4`}>
+              Rincian Biaya per Unit
+            </Text>
 
             <View style={tw`space-y-4 mb-6`}>
               {costItems.map((item, index) => (
                 <View key={item.id} style={tw`flex-row items-center`}>
                   <View
-                    style={tw`w-8 h-8 rounded-lg bg-rachel-purple/10 items-center justify-center mr-3`}
+                    style={[
+                      tw`w-8 h-8 rounded-lg items-center justify-center mr-3`,
+                      { backgroundColor: "rgba(123, 97, 255, 0.1)" },
+                    ]}
                   >
                     <Text style={tw`font-bold text-rachel-purple`}>
                       {index + 1}
@@ -629,7 +690,10 @@ export default function AddProductScreen() {
 
             {/* Total Cost Summary */}
             <View
-              style={tw`p-4 bg-gradient-to-r from-rachel-purple/5 to-rachel-blue/5 rounded-xl`}
+              style={[
+                tw`p-4 rounded-xl`,
+                { backgroundColor: "rgba(123, 97, 255, 0.05)" },
+              ]}
             >
               <View style={tw`flex-row justify-between items-center`}>
                 <View>
@@ -644,7 +708,10 @@ export default function AddProductScreen() {
                   </Text>
                 </View>
                 <View
-                  style={tw`w-12 h-12 rounded-full bg-rachel-purple/10 items-center justify-center`}
+                  style={[
+                    tw`w-12 h-12 rounded-full items-center justify-center`,
+                    { backgroundColor: "rgba(123, 97, 255, 0.1)" },
+                  ]}
                 >
                   <Icon name="calculator" size={24} color="#7B61FF" />
                 </View>
@@ -662,15 +729,20 @@ export default function AddProductScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             onPress={handleNextStep}
-            style={tw.style(
-              `flex-1 py-4 rounded-xl items-center`,
-              totalCost <= 0
-                ? "bg-gray-200"
-                : "bg-gradient-to-r from-rachel-purple to-rachel-purple-dark shadow-lg",
-            )}
+            style={[
+              tw`flex-1 py-4 rounded-xl items-center`,
+              totalCost <= 0 ? tw`bg-gray-200` : { backgroundColor: "#7B61FF" },
+            ]}
             disabled={totalCost <= 0}
           >
-            <Text style={tw`text-white font-medium`}>Lanjut ke Harga</Text>
+            <Text
+              style={[
+                tw`font-medium`,
+                { color: totalCost <= 0 ? "#6B7280" : "white" },
+              ]}
+            >
+              Lanjut ke Harga
+            </Text>
           </TouchableOpacity>
         </View>
       </Animated.View>
@@ -703,12 +775,15 @@ export default function AddProductScreen() {
               <View style={tw`flex-row`}>
                 <TouchableOpacity
                   onPress={() => setPriceType("unit")}
-                  style={tw.style(
-                    `flex-1 mr-2 p-4 border rounded-xl items-center`,
+                  style={[
+                    tw`flex-1 mr-2 p-4 border rounded-xl items-center`,
                     priceType === "unit"
-                      ? "border-rachel-purple bg-rachel-purple/5"
-                      : "border-gray-200",
-                  )}
+                      ? {
+                          borderColor: "#7B61FF",
+                          backgroundColor: "rgba(123, 97, 255, 0.05)",
+                        }
+                      : tw`border-gray-200`,
+                  ]}
                 >
                   <Icon
                     name="cube-outline"
@@ -716,24 +791,25 @@ export default function AddProductScreen() {
                     color={priceType === "unit" ? "#7B61FF" : "#9CA3AF"}
                   />
                   <Text
-                    style={tw.style(
-                      `mt-2 font-medium`,
-                      priceType === "unit"
-                        ? "text-rachel-purple"
-                        : "text-gray-600",
-                    )}
+                    style={[
+                      tw`mt-2 font-medium`,
+                      { color: priceType === "unit" ? "#7B61FF" : "#6B7280" },
+                    ]}
                   >
                     Satuan
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setPriceType("package")}
-                  style={tw.style(
-                    `flex-1 p-4 border rounded-xl items-center`,
+                  style={[
+                    tw`flex-1 p-4 border rounded-xl items-center`,
                     priceType === "package"
-                      ? "border-rachel-purple bg-rachel-purple/5"
-                      : "border-gray-200",
-                  )}
+                      ? {
+                          borderColor: "#7B61FF",
+                          backgroundColor: "rgba(123, 97, 255, 0.05)",
+                        }
+                      : tw`border-gray-200`,
+                  ]}
                 >
                   <Icon
                     name="package-variant"
@@ -741,12 +817,12 @@ export default function AddProductScreen() {
                     color={priceType === "package" ? "#7B61FF" : "#9CA3AF"}
                   />
                   <Text
-                    style={tw.style(
-                      `mt-2 font-medium`,
-                      priceType === "package"
-                        ? "text-rachel-purple"
-                        : "text-gray-600",
-                    )}
+                    style={[
+                      tw`mt-2 font-medium`,
+                      {
+                        color: priceType === "package" ? "#7B61FF" : "#6B7280",
+                      },
+                    ]}
                   >
                     Paket
                   </Text>
@@ -870,12 +946,15 @@ export default function AddProductScreen() {
                   }));
                   setTargetMargin(Math.round(rec.margin));
                 }}
-                style={tw.style(
-                  `w-48 p-5 border rounded-2xl mr-4`,
+                style={[
+                  tw`w-48 p-5 border rounded-2xl mr-4`,
                   product.sellingPrice === rec.price
-                    ? "border-rachel-purple bg-gradient-to-br from-rachel-purple/5 to-white"
-                    : "border-gray-200 bg-white",
-                )}
+                    ? {
+                        borderColor: "#7B61FF",
+                        backgroundColor: "rgba(123, 97, 255, 0.05)",
+                      }
+                    : tw`border-gray-200 bg-white`,
+                ]}
               >
                 <View style={tw`mb-4`}>
                   <Text style={tw`font-bold text-gray-800 text-lg mb-1`}>
@@ -889,14 +968,29 @@ export default function AddProductScreen() {
                   Rp {rec.price.toLocaleString("id-ID")}
                 </Text>
                 <View style={tw`flex-row justify-between`}>
-                  <View style={tw`px-3 py-1 bg-${rec.color}/10 rounded-full`}>
-                    <Text style={tw`text-${rec.color} font-medium text-sm`}>
+                  <View
+                    style={[
+                      tw`px-3 py-1 rounded-full`,
+                      { backgroundColor: getColorStyle(rec.color, 0.1) },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        { color: getColorStyle(rec.color) },
+                        tw`font-medium text-sm`,
+                      ]}
+                    >
                       {rec.margin}%
                     </Text>
                   </View>
                   <Text style={tw`text-gray-600 text-sm`}>
                     Profit:{" "}
-                    <Text style={tw`font-bold text-rachel-green`}>
+                    <Text
+                      style={[
+                        tw`font-bold`,
+                        { color: getColorStyle("rachel-green") },
+                      ]}
+                    >
                       Rp {rec.profit.toLocaleString()}
                     </Text>
                   </Text>
@@ -921,12 +1015,15 @@ export default function AddProductScreen() {
                       margin: pkg.margin,
                     }));
                   }}
-                  style={tw.style(
-                    `p-4 border rounded-xl mb-3`,
+                  style={[
+                    tw`p-4 border rounded-xl mb-3`,
                     product.sellingPrice === pkg.price
-                      ? "border-rachel-purple bg-rachel-purple/5"
-                      : "border-gray-200",
-                  )}
+                      ? {
+                          borderColor: "#7B61FF",
+                          backgroundColor: "rgba(123, 97, 255, 0.05)",
+                        }
+                      : tw`border-gray-200`,
+                  ]}
                 >
                   <View style={tw`flex-row justify-between items-center mb-2`}>
                     <View>
@@ -947,24 +1044,39 @@ export default function AddProductScreen() {
                       /unit
                     </Text>
                     <View
-                      style={tw.style(
-                        `px-3 py-1 rounded-full`,
+                      style={[
+                        tw`px-3 py-1 rounded-full`,
                         pkg.margin >= 40
-                          ? "bg-rachel-green/10"
+                          ? {
+                              backgroundColor: getColorStyle(
+                                "rachel-green",
+                                0.1,
+                              ),
+                            }
                           : pkg.margin >= 30
-                            ? "bg-rachel-yellow/10"
-                            : "bg-rachel-pink/10",
-                      )}
+                            ? {
+                                backgroundColor: getColorStyle(
+                                  "rachel-yellow",
+                                  0.1,
+                                ),
+                              }
+                            : {
+                                backgroundColor: getColorStyle(
+                                  "rachel-pink",
+                                  0.1,
+                                ),
+                              },
+                      ]}
                     >
                       <Text
-                        style={tw.style(
-                          `font-bold text-sm`,
+                        style={[
+                          tw`font-bold text-sm`,
                           pkg.margin >= 40
-                            ? "text-rachel-green"
+                            ? { color: getColorStyle("rachel-green") }
                             : pkg.margin >= 30
-                              ? "text-rachel-yellow"
-                              : "text-rachel-pink",
-                        )}
+                              ? { color: getColorStyle("rachel-yellow") }
+                              : { color: getColorStyle("rachel-pink") },
+                        ]}
                       >
                         {pkg.margin.toFixed(1)}%
                       </Text>
@@ -983,18 +1095,20 @@ export default function AddProductScreen() {
               <Text style={tw`font-bold text-gray-800`}>Analisis Margin</Text>
               <View style={tw`flex-row items-center`}>
                 <View
-                  style={tw.style(
-                    `w-3 h-3 rounded-full mr-2`,
-                    isMarginInRange ? "bg-rachel-green" : "bg-rachel-yellow",
-                  )}
+                  style={[
+                    tw`w-3 h-3 rounded-full mr-2`,
+                    isMarginInRange
+                      ? { backgroundColor: getColorStyle("rachel-green") }
+                      : { backgroundColor: getColorStyle("rachel-yellow") },
+                  ]}
                 />
                 <Text
-                  style={tw.style(
-                    `font-bold text-sm`,
+                  style={[
+                    tw`font-bold text-sm`,
                     isMarginInRange
-                      ? "text-rachel-green"
-                      : "text-rachel-yellow",
-                  )}
+                      ? { color: getColorStyle("rachel-green") }
+                      : { color: getColorStyle("rachel-yellow") },
+                  ]}
                 >
                   {isMarginInRange ? "OPTIMAL" : "PERHATIKAN"}
                 </Text>
@@ -1004,17 +1118,19 @@ export default function AddProductScreen() {
             <View style={tw`h-3 bg-gray-100 rounded-full mb-4 overflow-hidden`}>
               <View
                 style={[
-                  tw.style(
-                    `h-full rounded-full`,
-                    margin >= 70
-                      ? "bg-gradient-to-r from-rachel-green to-rachel-green-dark"
-                      : margin >= 50
-                        ? "bg-gradient-to-r from-rachel-blue to-rachel-purple"
-                        : margin >= 30
-                          ? "bg-gradient-to-r from-rachel-yellow to-rachel-orange"
-                          : "bg-gradient-to-r from-rachel-pink to-rachel-peach",
-                  ),
-                  { width: `${Math.min(margin, 100)}%` },
+                  {
+                    height: "100%",
+                    borderRadius: 9999,
+                    width: `${Math.min(margin, 100)}%`,
+                    backgroundColor:
+                      margin >= 70
+                        ? getColorStyle("rachel-green")
+                        : margin >= 50
+                          ? getColorStyle("rachel-blue")
+                          : margin >= 30
+                            ? getColorStyle("rachel-yellow")
+                            : getColorStyle("rachel-pink"),
+                  },
                 ]}
               />
             </View>
@@ -1037,15 +1153,24 @@ export default function AddProductScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             onPress={handleNextStep}
-            style={tw.style(
-              `flex-1 py-4 rounded-xl items-center`,
+            style={[
+              tw`flex-1 py-4 rounded-xl items-center`,
               (product.sellingPrice || 0) <= 0
-                ? "bg-gray-200"
-                : "bg-gradient-to-r from-rachel-purple to-rachel-purple-dark shadow-lg",
-            )}
+                ? tw`bg-gray-200`
+                : { backgroundColor: "#7B61FF" },
+            ]}
             disabled={(product.sellingPrice || 0) <= 0}
           >
-            <Text style={tw`text-white font-medium`}>Lanjut ke Target</Text>
+            <Text
+              style={[
+                tw`font-medium`,
+                {
+                  color: (product.sellingPrice || 0) <= 0 ? "#6B7280" : "white",
+                },
+              ]}
+            >
+              Lanjut ke Target
+            </Text>
           </TouchableOpacity>
         </View>
       </Animated.View>
@@ -1092,9 +1217,17 @@ export default function AddProductScreen() {
               </View>
               <View style={tw`items-center`}>
                 <View
-                  style={tw`w-14 h-14 rounded-full bg-rachel-blue/10 items-center justify-center`}
+                  style={[
+                    tw`w-14 h-14 rounded-full items-center justify-center`,
+                    { backgroundColor: getColorStyle("rachel-blue", 0.1) },
+                  ]}
                 >
-                  <Text style={tw`text-2xl font-bold text-rachel-blue`}>
+                  <Text
+                    style={[
+                      tw`text-2xl font-bold`,
+                      { color: getColorStyle("rachel-blue") },
+                    ]}
+                  >
                     {dailyTarget}
                   </Text>
                 </View>
@@ -1116,7 +1249,12 @@ export default function AddProductScreen() {
                 style={tw`flex-row justify-between items-center py-3 border-b border-gray-100`}
               >
                 <Text style={tw`text-gray-600`}>Harga Jual</Text>
-                <Text style={tw`font-bold text-rachel-purple`}>
+                <Text
+                  style={[
+                    tw`font-bold`,
+                    { color: getColorStyle("rachel-purple") },
+                  ]}
+                >
                   Rp {(product.sellingPrice || 0).toLocaleString("id-ID")}
                 </Text>
               </View>
@@ -1124,14 +1262,29 @@ export default function AddProductScreen() {
                 style={tw`flex-row justify-between items-center py-3 border-b border-gray-100`}
               >
                 <Text style={tw`text-gray-600`}>Profit per Unit</Text>
-                <Text style={tw`font-bold text-rachel-green`}>
+                <Text
+                  style={[
+                    tw`font-bold`,
+                    { color: getColorStyle("rachel-green") },
+                  ]}
+                >
                   Rp {profitPerUnit.toLocaleString("id-ID")}
                 </Text>
               </View>
               <View style={tw`flex-row justify-between items-center py-3`}>
                 <Text style={tw`text-gray-600`}>Margin</Text>
-                <View style={tw`px-3 py-1 rounded-full bg-rachel-purple/10`}>
-                  <Text style={tw`font-bold text-rachel-purple`}>
+                <View
+                  style={[
+                    tw`px-3 py-1 rounded-full`,
+                    { backgroundColor: getColorStyle("rachel-purple", 0.1) },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      tw`font-bold`,
+                      { color: getColorStyle("rachel-purple") },
+                    ]}
+                  >
                     {(product.margin || 0).toFixed(1)}%
                   </Text>
                 </View>
@@ -1140,7 +1293,10 @@ export default function AddProductScreen() {
 
             {/* Monthly Projection */}
             <View
-              style={tw`p-4 bg-gradient-to-r from-rachel-purple/5 to-rachel-blue/5 rounded-xl mb-4`}
+              style={[
+                tw`p-4 rounded-xl mb-4`,
+                { backgroundColor: "rgba(123, 97, 255, 0.05)" },
+              ]}
             >
               <Text style={tw`text-center font-bold text-gray-800 mb-3`}>
                 Proyeksi Bulanan
@@ -1160,7 +1316,12 @@ export default function AddProductScreen() {
               </View>
               <View style={tw`flex-row justify-between`}>
                 <Text style={tw`text-gray-600`}>Profit Potensial:</Text>
-                <Text style={tw`font-bold text-rachel-green`}>
+                <Text
+                  style={[
+                    tw`font-bold`,
+                    { color: getColorStyle("rachel-green") },
+                  ]}
+                >
                   Rp {monthlyProfit.toLocaleString("id-ID")}
                 </Text>
               </View>
@@ -1168,7 +1329,10 @@ export default function AddProductScreen() {
 
             {/* Break Even */}
             <View
-              style={tw`p-4 bg-gradient-to-r from-rachel-blue/5 to-rachel-green/5 rounded-xl`}
+              style={[
+                tw`p-4 rounded-xl`,
+                { backgroundColor: "rgba(90, 200, 250, 0.05)" },
+              ]}
             >
               <Text style={tw`text-center font-bold text-gray-800 mb-2`}>
                 Break Even Analysis
@@ -1245,15 +1409,15 @@ export default function AddProductScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             onPress={handleSaveProduct}
-            style={tw.style(
-              `flex-1 py-4 rounded-xl items-center`,
+            style={[
+              tw`flex-1 py-4 rounded-xl items-center`,
               loading ||
-                !product.name ||
-                (product.costPerUnit || 0) <= 0 ||
-                (product.sellingPrice || 0) <= 0
-                ? "bg-gray-200"
-                : "bg-gradient-to-r from-rachel-purple to-rachel-purple-dark shadow-lg",
-            )}
+              !product.name ||
+              (product.costPerUnit || 0) <= 0 ||
+              (product.sellingPrice || 0) <= 0
+                ? tw`bg-gray-200`
+                : { backgroundColor: "#7B61FF" },
+            ]}
             disabled={
               loading ||
               !product.name ||
@@ -1300,12 +1464,10 @@ export default function AddProductScreen() {
           {[1, 2, 3, 4].map((s) => (
             <View key={s} style={tw`items-center flex-1`}>
               <View
-                style={tw.style(
-                  `w-12 h-12 rounded-full items-center justify-center mb-2`,
-                  s <= step
-                    ? "bg-gradient-to-r from-rachel-purple to-rachel-purple-dark"
-                    : "bg-gray-100",
-                )}
+                style={[
+                  tw`w-12 h-12 rounded-full items-center justify-center mb-2`,
+                  s <= step ? { backgroundColor: "#7B61FF" } : tw`bg-gray-100`,
+                ]}
               >
                 <Icon
                   name={stepIcons[s - 1]}
@@ -1314,10 +1476,10 @@ export default function AddProductScreen() {
                 />
               </View>
               <Text
-                style={tw.style(
-                  `text-xs font-medium`,
-                  s <= step ? "text-rachel-purple" : "text-gray-400",
-                )}
+                style={[
+                  tw`text-xs font-medium`,
+                  s <= step ? { color: "#7B61FF" } : { color: "#9CA3AF" },
+                ]}
               >
                 {stepTitles[s - 1]}
               </Text>
@@ -1333,8 +1495,11 @@ export default function AddProductScreen() {
           <View style={tw`flex-1 h-1 bg-gray-200 rounded-full overflow-hidden`}>
             <View
               style={[
-                tw`h-full rounded-full bg-gradient-to-r from-rachel-purple to-rachel-purple-light`,
-                { width: `${(step - 1) * 33.33}%` },
+                tw`h-full rounded-full`,
+                {
+                  width: `${(step - 1) * 33.33}%`,
+                  backgroundColor: "#7B61FF",
+                },
               ]}
             />
           </View>
