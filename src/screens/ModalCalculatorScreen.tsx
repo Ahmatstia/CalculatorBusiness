@@ -25,8 +25,13 @@ import { businessCalculations } from "../utils/businessCalculations";
 export default function ModalCalculatorScreen({ navigation }: any) {
   // === STATE UNTUK KALKULATOR MODAL CEPAT ===
   const [calculatorMode, setCalculatorMode] = useState<
-    "modal-to-unit" | "harga-to-modal" | "target-profit"
+    "modal-to-unit" | "harga-to-modal" | "target-profit" | "unit-calculation"
   >("modal-to-unit");
+
+  // Sub-mode untuk unit calculation
+  const [unitCalculationSubMode, setUnitCalculationSubMode] = useState<
+    "analyze" | "generate-price"
+  >("analyze");
 
   const [inputs, setInputs] = useState({
     modalTotal: "",
@@ -37,6 +42,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
   });
 
   const [targetMargin, setTargetMargin] = useState<string>("50");
+  const [targetMarginGen, setTargetMarginGen] = useState<string>("50"); // khusus untuk generate price
   const [result, setResult] = useState<any>(null);
 
   // === STATE UNTUK BUSINESS CALCULATOR LANJUTAN ===
@@ -86,8 +92,18 @@ export default function ModalCalculatorScreen({ navigation }: any) {
 
   // === PERHITUNGAN KALKULATOR MODAL CEPAT ===
   const calculate = () => {
-    const margin = parseFloat(targetMargin) || 50;
+    // Handle unit calculation berdasarkan sub-mode
+    if (calculatorMode === "unit-calculation") {
+      if (unitCalculationSubMode === "analyze") {
+        calculateUnitAnalysis();
+      } else if (unitCalculationSubMode === "generate-price") {
+        calculateUnitGeneratePrice();
+      }
+      return;
+    }
 
+    // Untuk mode lainnya, validasi margin
+    const margin = parseFloat(targetMargin) || 50;
     if (margin <= 0 || margin >= 100) {
       showSnackbar("Margin harus antara 1-99%");
       return;
@@ -213,6 +229,100 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     });
   };
 
+  // === FUNGSI BARU: ANALISIS UNIT ===
+  const calculateUnitAnalysis = () => {
+    const unit = parseInt(inputs.targetUnit) || 0;
+    const modalTotal = parseCurrency(inputs.modalTotal);
+    const hargaJual = parseCurrency(inputs.hargaJual);
+
+    if (unit <= 0) {
+      showSnackbar("Masukkan jumlah unit yang valid (minimal 1)");
+      return;
+    }
+
+    if (modalTotal <= 0 && inputs.modalPerUnit === "") {
+      showSnackbar("Masukkan modal total atau modal per unit");
+      return;
+    }
+
+    let modalPerUnit: number;
+    let totalModalDigunakan: number;
+
+    if (modalTotal > 0) {
+      modalPerUnit = modalTotal / unit;
+      totalModalDigunakan = modalTotal;
+    } else {
+      modalPerUnit = parseCurrency(inputs.modalPerUnit);
+      totalModalDigunakan = modalPerUnit * unit;
+    }
+
+    if (modalPerUnit <= 0) {
+      showSnackbar("Modal per unit harus lebih dari 0");
+      return;
+    }
+
+    if (hargaJual <= 0) {
+      showSnackbar("Masukkan harga jual yang valid");
+      return;
+    }
+
+    const profitPerUnit = hargaJual - modalPerUnit;
+    const totalProfit = profitPerUnit * unit;
+    const margin = (profitPerUnit / hargaJual) * 100;
+    const markup = (profitPerUnit / modalPerUnit) * 100;
+
+    setResult({
+      type: "unit-analysis",
+      unit,
+      modalPerUnit,
+      hargaJual,
+      profitPerUnit,
+      totalProfit,
+      totalModalDigunakan,
+      margin: parseFloat(margin.toFixed(2)),
+      markup: parseFloat(markup.toFixed(2)),
+      isProfitable: profitPerUnit > 0,
+    });
+  };
+
+  // === FUNGSI BARU: GENERATE HARGA JUAL ===
+  const calculateUnitGeneratePrice = () => {
+    const unit = parseInt(inputs.targetUnit) || 0;
+    const modalTotal = parseCurrency(inputs.modalTotal);
+    const targetMarginValue = parseFloat(targetMarginGen) / 100;
+
+    if (unit <= 0 || modalTotal <= 0) {
+      showSnackbar("Masukkan jumlah unit dan modal yang valid");
+      return;
+    }
+
+    if (targetMarginValue <= 0 || targetMarginValue >= 1) {
+      showSnackbar("Margin harus antara 1-99%");
+      return;
+    }
+
+    const modalPerUnit = modalTotal / unit;
+    const hargaJual = modalPerUnit / (1 - targetMarginValue);
+    const profitPerUnit = hargaJual - modalPerUnit;
+    const totalProfit = profitPerUnit * unit;
+    const actualMargin = (profitPerUnit / hargaJual) * 100;
+    const markup = (profitPerUnit / modalPerUnit) * 100;
+
+    setResult({
+      type: "unit-generate-price",
+      unit,
+      modalPerUnit,
+      hargaJual,
+      profitPerUnit,
+      totalProfit,
+      totalModal: modalTotal,
+      targetMargin: parseFloat(targetMarginGen),
+      actualMargin: parseFloat(actualMargin.toFixed(2)),
+      markup: parseFloat(markup.toFixed(2)),
+      isProfitable: profitPerUnit > 0,
+    });
+  };
+
   // === PERHITUNGAN BUSINESS CALCULATOR LANJUTAN ===
   const handleBusinessCalculate = () => {
     switch (businessCalculatorType) {
@@ -243,7 +353,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       return;
     }
 
-    // Rumus: Selling Price = Cost / (1 - Margin/100)
     const sellingPrice = cost / (1 - targetMargin / 100);
     const profitPerUnit = sellingPrice - cost;
     const markup = businessCalculations.calculateMarkup(cost, sellingPrice);
@@ -265,7 +374,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       return;
     }
 
-    // Rumus: Selling Price = Cost × (1 + Markup/100)
     const sellingPrice = cost * (1 + targetMarkup / 100);
     const profitPerUnit = sellingPrice - cost;
     const margin = businessCalculations.calculateMargin(cost, sellingPrice);
@@ -364,7 +472,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     const revenueChange =
       ((newRevenue - currentRevenue) / currentRevenue) * 100;
 
-    // Asumsi cost per unit = 60% dari current price
     const costPerUnit = currentPrice * 0.6;
     const currentProfit = (currentPrice - costPerUnit) * currentSales;
     const newProfit = (newPrice - costPerUnit) * newSales;
@@ -402,6 +509,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       targetUnit: "100",
     });
     setTargetMargin("50");
+    setTargetMarginGen("50");
     setResult(null);
   };
 
@@ -459,6 +567,9 @@ export default function ModalCalculatorScreen({ navigation }: any) {
         onValueChange={(value: any) => {
           setCalculatorMode(value);
           resetQuickCalculator();
+          if (value === "unit-calculation") {
+            setUnitCalculationSubMode("analyze");
+          }
         }}
         buttons={[
           { value: "modal-to-unit", label: "Modal → Unit", icon: "cash" },
@@ -468,10 +579,35 @@ export default function ModalCalculatorScreen({ navigation }: any) {
             icon: "currency-usd",
           },
           { value: "target-profit", label: "Target Profit", icon: "target" },
+          {
+            value: "unit-calculation",
+            label: "Unit Calculation",
+            icon: "package-variant",
+          },
         ]}
         style={tw`mb-4`}
         theme={{ colors: { secondary: "#7B61FF" } }}
       />
+
+      {/* Sub-mode untuk Unit Calculation */}
+      {calculatorMode === "unit-calculation" && (
+        <View style={tw`mb-4`}>
+          <SegmentedButtons
+            value={unitCalculationSubMode}
+            onValueChange={setUnitCalculationSubMode}
+            buttons={[
+              { value: "analyze", label: "Analisis Produk", icon: "chart-bar" },
+              {
+                value: "generate-price",
+                label: "Generate Harga",
+                icon: "calculator",
+              },
+            ]}
+            style={tw`mb-4`}
+            theme={{ colors: { secondary: "#7B61FF" } }}
+          />
+        </View>
+      )}
     </View>
   );
 
@@ -513,7 +649,13 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     <Card style={tw`bg-white border border-gray-200 rounded-xl mb-4`}>
       <Card.Content style={tw`p-4`}>
         <Text style={tw`text-lg font-semibold text-gray-900 mb-4`}>
-          Kalkulator Modal Cepat
+          {calculatorMode === "unit-calculation" &&
+          unitCalculationSubMode === "analyze"
+            ? "Analisis Produk"
+            : calculatorMode === "unit-calculation" &&
+                unitCalculationSubMode === "generate-price"
+              ? "Generate Harga Jual"
+              : "Kalkulator Modal Cepat"}
         </Text>
 
         <View style={tw`space-y-4`}>
@@ -587,39 +729,169 @@ export default function ModalCalculatorScreen({ navigation }: any) {
             </>
           )}
 
-          {/* Slider Margin */}
-          <View style={tw`mt-4`}>
-            <View style={tw`flex-row justify-between items-center mb-2`}>
-              <Text style={tw`text-sm font-medium text-gray-700`}>
-                Target Margin Profit
-              </Text>
-              <Text style={tw`font-semibold text-rachel-purple`}>
-                {targetMargin}%
-              </Text>
+          {/* MODE UNIT CALCULATION - ANALYZE */}
+          {calculatorMode === "unit-calculation" &&
+            unitCalculationSubMode === "analyze" && (
+              <>
+                {renderInputField(
+                  "Jumlah Unit",
+                  inputs.targetUnit,
+                  (text) =>
+                    setInputs({
+                      ...inputs,
+                      targetUnit: text.replace(/[^0-9]/g, ""),
+                    }),
+                  "Unit",
+                  "100",
+                  "Jumlah unit yang akan dibeli/dijual",
+                )}
+
+                <View style={tw`mb-4`}>
+                  <Text style={tw`text-sm font-medium text-gray-700 mb-2`}>
+                    Input Modal (Pilih Salah Satu)
+                  </Text>
+
+                  {renderInputField(
+                    "Modal Total",
+                    inputs.modalTotal,
+                    (text) => setInputs({ ...inputs, modalTotal: text }),
+                    "Rp",
+                    "500.000",
+                    "Total modal yang dikeluarkan",
+                  )}
+
+                  <Text style={tw`text-center text-gray-500 text-sm my-2`}>
+                    ATAU
+                  </Text>
+
+                  {renderInputField(
+                    "Modal per Unit",
+                    inputs.modalPerUnit,
+                    (text) => setInputs({ ...inputs, modalPerUnit: text }),
+                    "Rp",
+                    "5.000",
+                    "Modal untuk 1 unit",
+                  )}
+                </View>
+
+                {renderInputField(
+                  "Harga Jual per Unit",
+                  inputs.hargaJual,
+                  (text) => setInputs({ ...inputs, hargaJual: text }),
+                  "Rp",
+                  "10.000",
+                  "Harga jual ke customer (existing atau rencana)",
+                )}
+              </>
+            )}
+
+          {/* MODE UNIT CALCULATION - GENERATE PRICE */}
+          {calculatorMode === "unit-calculation" &&
+            unitCalculationSubMode === "generate-price" && (
+              <>
+                {renderInputField(
+                  "Jumlah Unit",
+                  inputs.targetUnit,
+                  (text) =>
+                    setInputs({
+                      ...inputs,
+                      targetUnit: text.replace(/[^0-9]/g, ""),
+                    }),
+                  "Unit",
+                  "100",
+                  "Jumlah unit yang akan diproduksi/dijual",
+                )}
+
+                {renderInputField(
+                  "Modal Total",
+                  inputs.modalTotal,
+                  (text) => setInputs({ ...inputs, modalTotal: text }),
+                  "Rp",
+                  "500.000",
+                  "Total modal yang dikeluarkan",
+                )}
+
+                <HelperText type="info" style={tw`mt-1 mb-4`}>
+                  Sistem akan menghitung harga jual optimal berdasarkan target
+                  margin
+                </HelperText>
+              </>
+            )}
+
+          {/* Slider Margin untuk mode selain unit-generate-price */}
+          {(calculatorMode === "modal-to-unit" ||
+            calculatorMode === "harga-to-modal" ||
+            calculatorMode === "target-profit") && (
+            <View style={tw`mt-4`}>
+              <View style={tw`flex-row justify-between items-center mb-2`}>
+                <Text style={tw`text-sm font-medium text-gray-700`}>
+                  Target Margin Profit
+                </Text>
+                <Text style={tw`font-semibold text-rachel-purple`}>
+                  {targetMargin}%
+                </Text>
+              </View>
+              <Slider
+                value={parseFloat(targetMargin)}
+                onValueChange={(value) =>
+                  setTargetMargin(Math.round(value[0]).toString())
+                }
+                minimumValue={10}
+                maximumValue={90}
+                step={5}
+                minimumTrackTintColor="#7B61FF"
+                maximumTrackTintColor="#E5E7EB"
+                thumbTintColor="#7B61FF"
+                containerStyle={tw`h-6`}
+              />
+              <View style={tw`flex-row justify-between mt-1 px-1`}>
+                <Text style={tw`text-xs text-gray-500`}>Min 10%</Text>
+                <Text style={tw`text-xs text-gray-500`}>Optimal 50%</Text>
+                <Text style={tw`text-xs text-gray-500`}>Max 90%</Text>
+              </View>
+              <HelperText type="info" style={tw`mt-2`}>
+                Persentase profit dari harga jual. Margin 50% artinya profit =
+                50% dari harga jual.
+              </HelperText>
             </View>
-            <Slider
-              value={parseFloat(targetMargin)}
-              onValueChange={(value) =>
-                setTargetMargin(Math.round(value[0]).toString())
-              }
-              minimumValue={10}
-              maximumValue={90}
-              step={5}
-              minimumTrackTintColor="#7B61FF"
-              maximumTrackTintColor="#E5E7EB"
-              thumbTintColor="#7B61FF"
-              containerStyle={tw`h-6`}
-            />
-            <View style={tw`flex-row justify-between mt-1 px-1`}>
-              <Text style={tw`text-xs text-gray-500`}>Min 10%</Text>
-              <Text style={tw`text-xs text-gray-500`}>Optimal 50%</Text>
-              <Text style={tw`text-xs text-gray-500`}>Max 90%</Text>
-            </View>
-            <HelperText type="info" style={tw`mt-2`}>
-              Persentase profit dari harga jual. Margin 50% artinya profit = 50%
-              dari harga jual.
-            </HelperText>
-          </View>
+          )}
+
+          {/* Slider Margin untuk unit-generate-price */}
+          {calculatorMode === "unit-calculation" &&
+            unitCalculationSubMode === "generate-price" && (
+              <View style={tw`mt-4`}>
+                <View style={tw`flex-row justify-between items-center mb-2`}>
+                  <Text style={tw`text-sm font-medium text-gray-700`}>
+                    Target Margin Profit
+                  </Text>
+                  <Text style={tw`font-semibold text-rachel-purple`}>
+                    {targetMarginGen}%
+                  </Text>
+                </View>
+                <Slider
+                  value={parseFloat(targetMarginGen)}
+                  onValueChange={(value) =>
+                    setTargetMarginGen(Math.round(value[0]).toString())
+                  }
+                  minimumValue={10}
+                  maximumValue={90}
+                  step={5}
+                  minimumTrackTintColor="#7B61FF"
+                  maximumTrackTintColor="#E5E7EB"
+                  thumbTintColor="#7B61FF"
+                  containerStyle={tw`h-6`}
+                />
+                <View style={tw`flex-row justify-between mt-1 px-1`}>
+                  <Text style={tw`text-xs text-gray-500`}>Min 10%</Text>
+                  <Text style={tw`text-xs text-gray-500`}>Optimal 50%</Text>
+                  <Text style={tw`text-xs text-gray-500`}>Max 90%</Text>
+                </View>
+                <HelperText type="info" style={tw`mt-2`}>
+                  Margin yang ingin Anda capai. Sistem akan menghitung harga
+                  jual yang diperlukan.
+                </HelperText>
+              </View>
+            )}
         </View>
 
         <TouchableOpacity
@@ -629,7 +901,15 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               !(inputs.modalTotal && inputs.hargaJual)) ||
             (calculatorMode === "harga-to-modal" && !inputs.hargaJual) ||
             (calculatorMode === "target-profit" &&
-              !(inputs.targetProfit && inputs.targetUnit))
+              !(inputs.targetProfit && inputs.targetUnit)) ||
+            (calculatorMode === "unit-calculation" &&
+              unitCalculationSubMode === "analyze" &&
+              (!inputs.targetUnit ||
+                !inputs.hargaJual ||
+                (!inputs.modalTotal && !inputs.modalPerUnit))) ||
+            (calculatorMode === "unit-calculation" &&
+              unitCalculationSubMode === "generate-price" &&
+              (!inputs.targetUnit || !inputs.modalTotal))
           }
           style={[
             tw`mt-6 py-3 rounded-lg items-center`,
@@ -639,7 +919,16 @@ export default function ModalCalculatorScreen({ navigation }: any) {
             (calculatorMode === "harga-to-modal" && inputs.hargaJual) ||
             (calculatorMode === "target-profit" &&
               inputs.targetProfit &&
-              inputs.targetUnit)
+              inputs.targetUnit) ||
+            (calculatorMode === "unit-calculation" &&
+              unitCalculationSubMode === "analyze" &&
+              inputs.targetUnit &&
+              inputs.hargaJual &&
+              (inputs.modalTotal || inputs.modalPerUnit)) ||
+            (calculatorMode === "unit-calculation" &&
+              unitCalculationSubMode === "generate-price" &&
+              inputs.targetUnit &&
+              inputs.modalTotal)
               ? tw`bg-rachel-purple`
               : tw`bg-gray-300`,
           ]}
@@ -653,12 +942,24 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               (calculatorMode === "harga-to-modal" && inputs.hargaJual) ||
               (calculatorMode === "target-profit" &&
                 inputs.targetProfit &&
-                inputs.targetUnit)
+                inputs.targetUnit) ||
+              (calculatorMode === "unit-calculation" &&
+                unitCalculationSubMode === "analyze" &&
+                inputs.targetUnit &&
+                inputs.hargaJual &&
+                (inputs.modalTotal || inputs.modalPerUnit)) ||
+              (calculatorMode === "unit-calculation" &&
+                unitCalculationSubMode === "generate-price" &&
+                inputs.targetUnit &&
+                inputs.modalTotal)
                 ? tw`text-white`
                 : tw`text-gray-500`,
             ]}
           >
-            Hitung Sekarang
+            {calculatorMode === "unit-calculation" &&
+            unitCalculationSubMode === "generate-price"
+              ? "Generate Harga Jual"
+              : "Hitung Sekarang"}
           </Text>
         </TouchableOpacity>
       </Card.Content>
@@ -686,7 +987,9 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               ? tw`text-rachel-green`
               : color === "purple"
                 ? tw`text-rachel-purple`
-                : tw`text-gray-900`,
+                : color === "red"
+                  ? tw`text-rachel-pink`
+                  : tw`text-gray-900`,
           ]}
         >
           {typeof value === "number" ? formatCurrency(value) : value}
@@ -708,7 +1011,11 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                     ? "MODAL → UNIT"
                     : result.type === "harga-to-modal"
                       ? "HARGA → MODAL"
-                      : "TARGET PROFIT"}
+                      : result.type === "target-profit"
+                        ? "TARGET PROFIT"
+                        : result.type === "unit-analysis"
+                          ? "ANALISIS UNIT"
+                          : "GENERATE HARGA"}
                 </Text>
               </View>
             </View>
@@ -809,6 +1116,119 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                     "green",
                   )}
                   {renderResultItem("Margin", `${result.margin}%`)}
+                </>
+              )}
+
+              {/* HASIL UNIT ANALYSIS */}
+              {result.type === "unit-analysis" && (
+                <>
+                  {renderResultItem(
+                    "Jumlah Unit",
+                    `${result.unit} unit`,
+                    "purple",
+                    true,
+                  )}
+                  {renderResultItem("Modal per Unit", result.modalPerUnit)}
+                  {renderResultItem("Harga Jual per Unit", result.hargaJual)}
+                  {renderResultItem(
+                    "Total Modal Digunakan",
+                    result.totalModalDigunakan,
+                    "purple",
+                  )}
+                  {renderResultItem(
+                    "Profit per Unit",
+                    result.profitPerUnit,
+                    result.isProfitable ? "green" : "red",
+                  )}
+                  {renderResultItem(
+                    "Total Profit",
+                    result.totalProfit,
+                    result.isProfitable ? "green" : "red",
+                    true,
+                  )}
+                  {renderResultItem(
+                    "Margin",
+                    `${result.margin}%`,
+                    result.margin > 0 ? "green" : "red",
+                  )}
+                  {renderResultItem(
+                    "Markup",
+                    `${result.markup}%`,
+                    result.markup > 0 ? "green" : "red",
+                  )}
+                  <View style={tw`mt-4 p-3 bg-gray-50 rounded-lg`}>
+                    <Text style={tw`text-center font-medium text-gray-700`}>
+                      {result.isProfitable
+                        ? "✅ PRODUK MENGUNTUNGKAN"
+                        : "⚠️ PRODUK RUGI"}
+                    </Text>
+                    <Text style={tw`text-center text-sm text-gray-600 mt-1`}>
+                      {result.isProfitable
+                        ? `Setiap unit memberi profit Rp ${formatCurrency(result.profitPerUnit)}`
+                        : `Setiap unit rugi Rp ${formatCurrency(Math.abs(result.profitPerUnit))}`}
+                    </Text>
+                  </View>
+                </>
+              )}
+
+              {/* HASIL GENERATE PRICE */}
+              {result.type === "unit-generate-price" && (
+                <>
+                  {renderResultItem(
+                    "Harga Jual yang Disarankan",
+                    result.hargaJual,
+                    "purple",
+                    true,
+                  )}
+                  {renderResultItem("Jumlah Unit", `${result.unit} unit`)}
+                  {renderResultItem("Modal per Unit", result.modalPerUnit)}
+                  {renderResultItem("Total Modal", result.totalModal)}
+                  {renderResultItem(
+                    "Profit per Unit",
+                    result.profitPerUnit,
+                    "green",
+                  )}
+                  {renderResultItem(
+                    "Total Profit",
+                    result.totalProfit,
+                    "green",
+                    true,
+                  )}
+                  {renderResultItem(
+                    "Target Margin",
+                    `${result.targetMargin}%`,
+                    "purple",
+                  )}
+                  {renderResultItem(
+                    "Actual Margin",
+                    `${result.actualMargin}%`,
+                    result.actualMargin >= result.targetMargin
+                      ? "green"
+                      : "red",
+                  )}
+                  {renderResultItem(
+                    "Markup",
+                    `${result.markup}%`,
+                    result.markup > 0 ? "green" : "red",
+                  )}
+                  <View style={tw`mt-4 p-3 bg-rachel-purple/10 rounded-lg`}>
+                    <Text
+                      style={tw`text-center font-semibold text-rachel-purple`}
+                    >
+                      🎯 REKOMENDASI HARGA
+                    </Text>
+                    <Text style={tw`text-center text-gray-700 mt-1`}>
+                      Jual dengan harga{" "}
+                      <Text style={tw`font-bold`}>
+                        Rp {formatCurrency(result.hargaJual)}
+                      </Text>{" "}
+                      per unit
+                    </Text>
+                    <Text style={tw`text-center text-sm text-gray-600 mt-1`}>
+                      Untuk mencapai margin {result.targetMargin}% dengan{" "}
+                      {result.unit} unit
+                    </Text>
+                  </View>
                 </>
               )}
             </View>
@@ -1627,6 +2047,36 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               <Text style={tw`font-bold`}>Rp 7.500/unit</Text>
             </Text>
           </View>
+
+          <View style={tw`p-3 bg-gray-50 rounded-lg`}>
+            <Text style={tw`font-medium text-gray-700 mb-1`}>
+              📦 Analisis Produk
+            </Text>
+            <Text style={tw`text-gray-600 text-sm`}>
+              Unit: <Text style={tw`font-bold`}>100 unit</Text>
+              {"\n"}Modal: <Text style={tw`font-bold`}>Rp 500.000</Text>
+              {"\n"}Harga: <Text style={tw`font-bold`}>Rp 10.000</Text>
+              {"\n"}Hasil: Profit{" "}
+              <Text style={tw`font-bold text-rachel-green`}>Rp 5.000/unit</Text>
+              {"\n"}Total:{" "}
+              <Text style={tw`font-bold text-rachel-green`}>Rp 500.000</Text>
+            </Text>
+          </View>
+
+          <View style={tw`p-3 bg-gray-50 rounded-lg`}>
+            <Text style={tw`font-medium text-gray-700 mb-1`}>
+              🎯 Generate Harga (FITUR BARU)
+            </Text>
+            <Text style={tw`text-gray-600 text-sm`}>
+              Unit: <Text style={tw`font-bold`}>100 unit</Text>
+              {"\n"}Modal: <Text style={tw`font-bold`}>Rp 500.000</Text>
+              {"\n"}Target Margin: <Text style={tw`font-bold`}>50%</Text>
+              {"\n"}Hasil: Harga jual{" "}
+              <Text style={tw`font-bold`}>Rp 10.000/unit</Text>
+              {"\n"}Profit:{" "}
+              <Text style={tw`font-bold text-rachel-green`}>Rp 500.000</Text>
+            </Text>
+          </View>
         </View>
       </Card.Content>
     </Card>
@@ -1643,6 +2093,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
         style={tw`flex-1 px-4 pt-4`}
         showsVerticalScrollIndicator={false}
       >
+        {renderModeSelector()}
         {renderQuickCalculator()}
         {renderQuickCalculatorResult()}
         {renderBusinessCalculatorButton()}
