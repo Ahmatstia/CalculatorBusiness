@@ -29,6 +29,8 @@
     "react-native-svg": "^14.1.0",
     "react-native-uuid": "^2.0.3",
     "react-native-vector-icons": "^10.0.0",
+    "react-native-linear-gradient": "^2.6.2",
+    "expo-haptics": "~12.5.0",
     "twrnc": "^4.16.0",
     "victory-native": "^36.6.11"
   },

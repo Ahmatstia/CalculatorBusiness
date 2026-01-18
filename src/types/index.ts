@@ -1,7 +1,7 @@
 export interface Product {
   id: string;
   name: string;
-  category: "dessert" | "drink" | "food" | "snack" | "other";
+  category: string;
   costPerUnit: number;
   sellingPrice: number;
   margin: number; // calculated
