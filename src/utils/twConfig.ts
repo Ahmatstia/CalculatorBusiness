@@ -74,12 +74,85 @@ export const tw = create({
       "info-800": "#1e40af",
       "info-900": "#1e3a8a",
 
-      // For compatibility
+      // Rachel's Hand Specific Colors
       "rachel-pink": "#ec4899",
       "rachel-purple": "#8b5cf6",
       "rachel-green": "#22c55e",
       "rachel-blue": "#3b82f6",
       "rachel-yellow": "#f59e0b",
+      "rachel-orange": "#f97316",
+
+      // Custom Colors yang digunakan di kode
+      "dark-charcoal": "#374151", // Untuk teks utama
+      "gray-light": "#E5E7EB", // Border light
+      "gray-medium": "#9CA3AF", // Teks secondary
+      "dark-gray": "#6B7280", // Teks medium
+
+      // Blue variants
+      "blue-50": "#EFF6FF",
+      "blue-100": "#DBEAFE",
+      "blue-800": "#1E40AF",
+      "blue-500": "#3B82F6",
+      "blue-600": "#2563EB",
+
+      // Gray variants
+      "gray-50": "#F9FAFB",
+      "gray-100": "#F3F4F6",
+      "gray-200": "#E5E7EB",
+      "gray-300": "#D1D5DB",
+      "gray-400": "#9CA3AF",
+      "gray-500": "#6B7280",
+      "gray-600": "#4B5563",
+      "gray-700": "#374151",
+      "gray-800": "#1F2937",
+
+      // Green variants
+      "green-100": "#D1FAE5",
+      "green-50": "#ECFDF5",
+      "green-800": "#065F46",
+      "green-500": "#10B981",
+      "green-600": "#059669",
+      "green-700": "#047857",
+
+      // Red variants
+      "red-500": "#EF4444",
+      "red-600": "#DC2626",
+
+      // Yellow variants
+      "yellow-50": "#FFFBEB",
+      "yellow-100": "#FEF3C7",
+      "yellow-700": "#B45309",
+
+      // Orange variants
+      "orange-50": "#FFF7ED",
+      "orange-100": "#FFEDD5",
+      "orange-700": "#C2410C",
+      "orange-800": "#9A3412",
+
+      // For gradients and accents
+      "light-pink": "#FCE7F3",
+      "light-purple": "#EDE9FE",
+      "light-blue": "#E0F2FE",
+      "light-green": "#D1FAE5",
+      "light-yellow": "#FEF3C7",
+
+      // Social colors
+      instagram: "#E4405F",
+      whatsapp: "#25D366",
+      facebook: "#1877F2",
+      tiktok: "#000000",
+    },
+    extend: {
+      // Custom spacing jika diperlukan
+      spacing: {
+        "18": "4.5rem",
+        "88": "22rem",
+        "128": "32rem",
+      },
+      borderRadius: {
+        "4xl": "2rem",
+        "5xl": "2.5rem",
+      },
     },
   },
 });

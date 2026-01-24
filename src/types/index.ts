@@ -4,10 +4,15 @@ export interface Product {
   category: string;
   costPerUnit: number;
   sellingPrice: number;
-  margin: number; // calculated
+  margin: number;
   targetSales: number;
   createdAt: Date;
-  notes?: string;
+  notes: string;
+
+  // OPSIONAL: Tambahkan properti ini
+  profitPerUnit?: number;
+  breakEvenPoint?: number;
+  roi?: number;
 }
 
 export interface SaleRecord {

@@ -70,7 +70,7 @@ export const businessCalculations = {
     return parseFloat((sellingPrice - cost).toFixed(2));
   },
 
-  // PERBAIKAN: Calculate selling price from cost and margin
+  // PERBAIKAN FIXED: Calculate selling price from cost and margin
   calculateSellingPriceFromMargin(cost: number, marginPercent: number): number {
     if (
       !this.validateNumber(cost, "Cost") ||
@@ -81,10 +81,15 @@ export const businessCalculations = {
 
     const margin = marginPercent / 100;
 
-    // Validasi: margin tidak boleh 100% atau lebih (kecuali cost = 0)
+    // BUG FIXED: Margin 100% dengan cost = 0
     if (margin >= 1) {
-      if (cost === 0) return 0; // Jika modal 0, harga jual 0 untuk margin 100%+
-      return Infinity; // Tidak mungkin menghitung
+      if (cost === 0) return Infinity; // Harga bisa berapa saja
+      return 0; // Tidak mungkin mencapai margin 100%+ dengan modal > 0
+    }
+
+    // Margin negatif (harga di bawah modal)
+    if (margin < 0) {
+      return parseFloat((cost * (1 + margin)).toFixed(2));
     }
 
     // Rumus: margin = (harga - modal) / harga
@@ -518,7 +523,8 @@ export const businessCalculations = {
       !this.validateNumber(currentPrice, "Current Price") ||
       !this.validateNumber(newPrice, "New Price") ||
       !this.validateNumber(currentSales, "Current Sales") ||
-      !this.validateNumber(priceElasticity, "Price Elasticity")
+      !this.validateNumber(priceElasticity, "Price Elasticity") ||
+      priceElasticity <= 0
     ) {
       return getDefaultSimulationResult();
     }
@@ -566,17 +572,25 @@ export const businessCalculations = {
     const newMargin = this.calculateMargin(actualCostPerUnit, newPrice);
     const marginChange = newMargin - currentMargin;
 
-    // Analisis rekomendasi yang lebih akurat
+    // PERBAIKAN FIXED: Analisis rekomendasi yang lebih akurat
     let recommendation: "increase" | "decrease" | "maintain" = "maintain";
 
-    if (newProfit > currentProfit && newRevenue > currentRevenue) {
+    // LOGIKA PERBAIKAN: Prioritaskan profit tertinggi
+    if (newProfit > currentProfit) {
       recommendation = newPrice > currentPrice ? "increase" : "decrease";
-    } else if (newProfit > currentProfit) {
-      recommendation = newPrice > currentPrice ? "increase" : "decrease";
-    } else if (newProfit <= currentProfit && currentProfit > 0) {
-      recommendation = "maintain";
-    } else if (newProfit <= 0 && currentProfit <= 0) {
-      recommendation = newPrice > actualCostPerUnit ? "increase" : "maintain";
+    } else if (newProfit === currentProfit) {
+      if (newProfit <= 0 && newPrice > actualCostPerUnit) {
+        recommendation = "increase";
+      } else {
+        recommendation = "maintain";
+      }
+    } else {
+      // newProfit < currentProfit
+      if (currentProfit > 0) {
+        recommendation = "maintain";
+      } else {
+        recommendation = newPrice > actualCostPerUnit ? "increase" : "decrease";
+      }
     }
 
     return {
@@ -749,5 +763,386 @@ export const businessCalculations = {
       warnings,
       suggestions,
     };
+  },
+
+  // === FUNGSI KHUSUS UNTUK KALKULATOR MODAL ===
+  calculateModalToUnit(
+    modalTotal: number,
+    hargaJual: number,
+    targetPersen: number,
+    caraHitung: "dari-modal" | "dari-harga",
+    mode: "unit-didapat" | "modal-dibutuhkan",
+    unitTarget?: number,
+  ): {
+    unitDapat?: number;
+    modalDibutuhkan?: number;
+    modalPerUnit: number;
+    harga: number;
+    untungPerUnit: number;
+    totalUntung: number;
+    modalDigunakan?: number;
+    sisaModal?: number;
+    markupAktual: number;
+    marginAktual: number;
+  } {
+    if (!this.validateNumber(hargaJual, "Harga Jual")) {
+      return {
+        modalPerUnit: 0,
+        harga: hargaJual,
+        untungPerUnit: 0,
+        totalUntung: 0,
+        markupAktual: 0,
+        marginAktual: 0,
+      };
+    }
+
+    let modalPerUnitCalc: number;
+
+    if (caraHitung === "dari-modal") {
+      modalPerUnitCalc = this.calculateCostFromMarkup(hargaJual, targetPersen);
+    } else {
+      modalPerUnitCalc = this.calculateCostFromMargin(hargaJual, targetPersen);
+    }
+
+    // PERBAIKAN: Cegah modal per unit terlalu kecil (divisi oleh 0)
+    if (modalPerUnitCalc < 0.01) {
+      modalPerUnitCalc = 0;
+    }
+
+    const untungPerUnit = hargaJual - modalPerUnitCalc;
+
+    if (mode === "unit-didapat") {
+      // PERBAIKAN: Batasi unit maksimum dan cegah infinity
+      const unitDapat =
+        modalPerUnitCalc > 0.01
+          ? Math.min(Math.floor(modalTotal / modalPerUnitCalc), 1000000)
+          : 0;
+
+      const totalUntung = unitDapat * untungPerUnit;
+      const modalDigunakan = unitDapat * modalPerUnitCalc;
+
+      return {
+        unitDapat,
+        modalPerUnit: modalPerUnitCalc,
+        harga: hargaJual,
+        untungPerUnit,
+        totalUntung,
+        modalDigunakan,
+        sisaModal: parseFloat((modalTotal - modalDigunakan).toFixed(2)),
+        markupAktual:
+          caraHitung === "dari-modal"
+            ? targetPersen
+            : this.calculateMarkup(modalPerUnitCalc, hargaJual),
+        marginAktual:
+          caraHitung === "dari-harga"
+            ? targetPersen
+            : this.calculateMargin(modalPerUnitCalc, hargaJual),
+      };
+    } else {
+      if (!unitTarget || unitTarget <= 0) unitTarget = 1;
+      const modalDibutuhkan = modalPerUnitCalc * unitTarget;
+      const totalUntung = untungPerUnit * unitTarget;
+
+      return {
+        modalDibutuhkan,
+        modalPerUnit: modalPerUnitCalc,
+        harga: hargaJual,
+        untungPerUnit,
+        totalUntung,
+        markupAktual:
+          caraHitung === "dari-modal"
+            ? targetPersen
+            : this.calculateMarkup(modalPerUnitCalc, hargaJual),
+        marginAktual:
+          caraHitung === "dari-harga"
+            ? targetPersen
+            : this.calculateMargin(modalPerUnitCalc, hargaJual),
+      };
+    }
+  },
+
+  calculateHargaToModal(
+    hargaJual: number,
+    targetPersen: number,
+    caraHitung: "dari-modal" | "dari-harga",
+    modalTersedia?: number,
+  ): {
+    modalPerUnit: number;
+    harga: number;
+    untungPerUnit: number;
+    unitDapat?: number;
+    totalUntung?: number;
+    modalDigunakan?: number;
+    sisaModal?: number;
+    markupAktual: number;
+    marginAktual: number;
+  } {
+    if (!this.validateNumber(hargaJual, "Harga Jual")) {
+      return {
+        modalPerUnit: 0,
+        harga: hargaJual,
+        untungPerUnit: 0,
+        markupAktual: 0,
+        marginAktual: 0,
+      };
+    }
+
+    let modalPerUnitCalc: number;
+
+    if (caraHitung === "dari-modal") {
+      modalPerUnitCalc = this.calculateCostFromMarkup(hargaJual, targetPersen);
+    } else {
+      modalPerUnitCalc = this.calculateCostFromMargin(hargaJual, targetPersen);
+    }
+
+    // PERBAIKAN: Cegah nilai negatif
+    if (modalPerUnitCalc < 0) {
+      modalPerUnitCalc = 0;
+    }
+
+    const untungPerUnit = hargaJual - modalPerUnitCalc;
+
+    const result: any = {
+      modalPerUnit: modalPerUnitCalc,
+      harga: hargaJual,
+      untungPerUnit,
+      markupAktual:
+        caraHitung === "dari-modal"
+          ? targetPersen
+          : this.calculateMarkup(modalPerUnitCalc, hargaJual),
+      marginAktual:
+        caraHitung === "dari-harga"
+          ? targetPersen
+          : this.calculateMargin(modalPerUnitCalc, hargaJual),
+    };
+
+    // Jika ada modal tersedia, hitung unit yang bisa dibeli
+    if (modalTersedia && modalTersedia > 0) {
+      const unitDapat =
+        modalPerUnitCalc > 0.01
+          ? Math.min(Math.floor(modalTersedia / modalPerUnitCalc), 1000000)
+          : 0;
+
+      result.unitDapat = unitDapat;
+      result.totalUntung = unitDapat * untungPerUnit;
+      result.modalDigunakan = unitDapat * modalPerUnitCalc;
+      result.sisaModal = parseFloat(
+        (modalTersedia - (result.modalDigunakan || 0)).toFixed(2),
+      );
+    }
+
+    return result;
+  },
+
+  // PERBAIKAN FIXED: Fungsi cek untung dengan penanganan division by zero
+  calculateCekUntung(
+    modalInput: { total?: number; perUnit?: number },
+    hargaJual: number,
+    unit: number,
+  ): {
+    modalPerUnit: number;
+    totalModal: number;
+    harga: number;
+    untungPerUnit: number;
+    totalUntung: number;
+    persenDariModal: number;
+    persenDariHarga: number;
+    status: "untung" | "rugi";
+    levelUntung: "SEDIKIT" | "SEDANG" | "BESAR";
+  } {
+    let modalPerUnitCalc: number;
+    let totalModal: number;
+
+    if (modalInput.total && modalInput.total > 0) {
+      modalPerUnitCalc = modalInput.total / unit;
+      totalModal = modalInput.total;
+    } else if (modalInput.perUnit && modalInput.perUnit > 0) {
+      modalPerUnitCalc = modalInput.perUnit;
+      totalModal = modalInput.perUnit * unit;
+    } else {
+      return {
+        modalPerUnit: 0,
+        totalModal: 0,
+        harga: hargaJual,
+        untungPerUnit: 0,
+        totalUntung: 0,
+        persenDariModal: 0,
+        persenDariHarga: 0,
+        status: "rugi",
+        levelUntung: "SEDIKIT",
+      };
+    }
+
+    const untungPerUnit = hargaJual - modalPerUnitCalc;
+    const totalUntung = untungPerUnit * unit;
+
+    // PERBAIKAN: Cegah division by zero
+    const persenDariModal =
+      modalPerUnitCalc !== 0
+        ? (untungPerUnit / modalPerUnitCalc) * 100
+        : untungPerUnit > 0
+          ? Infinity
+          : 0;
+
+    const persenDariHarga =
+      hargaJual !== 0 ? (untungPerUnit / hargaJual) * 100 : 0;
+
+    let levelUntung: "SEDIKIT" | "SEDANG" | "BESAR" = "SEDIKIT";
+    if (Math.abs(persenDariModal) >= 50) {
+      levelUntung = "BESAR";
+    } else if (Math.abs(persenDariModal) >= 20) {
+      levelUntung = "SEDANG";
+    }
+
+    return {
+      modalPerUnit: modalPerUnitCalc,
+      totalModal,
+      harga: hargaJual,
+      untungPerUnit,
+      totalUntung,
+      persenDariModal: parseFloat(persenDariModal.toFixed(2)),
+      persenDariHarga: parseFloat(persenDariHarga.toFixed(2)),
+      status: untungPerUnit > 0 ? "untung" : "rugi",
+      levelUntung,
+    };
+  },
+
+  calculateAnalisisHarga(
+    modalInput: { total?: number; perUnit?: number },
+    unit: number,
+    targetPersen: number,
+    caraHitung: "dari-modal" | "dari-harga",
+  ): {
+    modalPerUnit: number;
+    totalModal: number;
+    hargaRekomendasi: number;
+    untungPerUnit: number;
+    totalUntung: number;
+    marginAktual: number;
+    markupAktual: number;
+  } {
+    let modalPerUnitCalc: number;
+    let totalModal: number;
+
+    if (modalInput.total && modalInput.total > 0) {
+      modalPerUnitCalc = modalInput.total / unit;
+      totalModal = modalInput.total;
+    } else if (modalInput.perUnit && modalInput.perUnit > 0) {
+      modalPerUnitCalc = modalInput.perUnit;
+      totalModal = modalInput.perUnit * unit;
+    } else {
+      return {
+        modalPerUnit: 0,
+        totalModal: 0,
+        hargaRekomendasi: 0,
+        untungPerUnit: 0,
+        totalUntung: 0,
+        marginAktual: 0,
+        markupAktual: 0,
+      };
+    }
+
+    let hargaRekomendasi: number;
+
+    if (caraHitung === "dari-modal") {
+      hargaRekomendasi = this.calculateSellingPriceFromMarkup(
+        modalPerUnitCalc,
+        targetPersen,
+      );
+    } else {
+      hargaRekomendasi = this.calculateSellingPriceFromMargin(
+        modalPerUnitCalc,
+        targetPersen,
+      );
+    }
+
+    // PERBAIKAN: Validasi harga rekomendasi
+    if (!this.validateNumber(hargaRekomendasi) || hargaRekomendasi <= 0) {
+      hargaRekomendasi = modalPerUnitCalc * 1.1; // Default 10% markup
+    }
+
+    const untungPerUnit = hargaRekomendasi - modalPerUnitCalc;
+    const totalUntung = untungPerUnit * unit;
+
+    return {
+      modalPerUnit: modalPerUnitCalc,
+      totalModal,
+      hargaRekomendasi: parseFloat(hargaRekomendasi.toFixed(2)),
+      untungPerUnit: parseFloat(untungPerUnit.toFixed(2)),
+      totalUntung: parseFloat(totalUntung.toFixed(2)),
+      marginAktual: this.calculateMargin(modalPerUnitCalc, hargaRekomendasi),
+      markupAktual: this.calculateMarkup(modalPerUnitCalc, hargaRekomendasi),
+    };
+  },
+
+  // === FUNGSI VALIDASI UNTUK KALKULATOR ===
+  validateCalculatorInputs(
+    mode: "modal-to-unit" | "harga-to-modal" | "cek-untung" | "analisis",
+    inputs: any,
+    modalToUnitMode?: "unit-didapat" | "modal-dibutuhkan",
+  ): { isValid: boolean; message?: string } {
+    // Helper untuk parse angka
+    const parseNumber = (str: string | undefined): number => {
+      if (!str) return 0;
+      const clean = str.replace(/\./g, "");
+      return parseFloat(clean) || 0;
+    };
+
+    if (mode === "modal-to-unit") {
+      if (modalToUnitMode === "unit-didapat") {
+        const modalTotal = parseNumber(inputs.modalTotal);
+        if (modalTotal <= 0) {
+          return { isValid: false, message: "Modal total harus lebih dari 0" };
+        }
+      } else {
+        const unit = parseInt(inputs.unit) || 0;
+        if (unit <= 0) {
+          return { isValid: false, message: "Jumlah unit harus lebih dari 0" };
+        }
+      }
+      const hargaJual = parseNumber(inputs.hargaJual);
+      if (hargaJual <= 0) {
+        return { isValid: false, message: "Harga jual harus lebih dari 0" };
+      }
+    } else if (mode === "harga-to-modal") {
+      const hargaJual = parseNumber(inputs.hargaJual);
+      if (hargaJual <= 0) {
+        return { isValid: false, message: "Harga jual harus lebih dari 0" };
+      }
+    } else if (mode === "cek-untung") {
+      const modalTotal = parseNumber(inputs.modalTotal);
+      const modalPerUnit = parseNumber(inputs.modalPerUnit);
+      const hargaJual = parseNumber(inputs.hargaJual);
+      const unit = parseInt(inputs.unit) || 0;
+
+      if (!modalTotal && !modalPerUnit) {
+        return {
+          isValid: false,
+          message: "Isi salah satu: Modal Total atau Modal per Unit",
+        };
+      }
+      if (hargaJual <= 0) {
+        return { isValid: false, message: "Harga jual harus lebih dari 0" };
+      }
+      if (unit <= 0) {
+        return { isValid: false, message: "Unit harus lebih dari 0" };
+      }
+    } else if (mode === "analisis") {
+      const modalTotal = parseNumber(inputs.modalTotal);
+      const modalPerUnit = parseNumber(inputs.modalPerUnit);
+      const unit = parseInt(inputs.unit) || 0;
+
+      if (!modalTotal && !modalPerUnit) {
+        return {
+          isValid: false,
+          message: "Isi salah satu: Modal Total atau Modal per Unit",
+        };
+      }
+      if (unit <= 0) {
+        return { isValid: false, message: "Unit harus lebih dari 0" };
+      }
+    }
+
+    return { isValid: true };
   },
 };
