@@ -5,8 +5,11 @@ import {
   RefreshControl,
   Text,
   TouchableOpacity,
+  Animated,
+  Dimensions,
+  SafeAreaView,
 } from "react-native";
-import { Card, ProgressBar, Button, Surface, Title } from "react-native-paper";
+import { ProgressBar } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import {
   VictoryBar,
@@ -16,11 +19,14 @@ import {
 } from "victory-native";
 
 import { tw } from "../utils/twConfig";
+import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";
 import { businessCalculations } from "../utils/businessCalculations";
 import { Product, SaleRecord } from "../types";
 
-export default function HomeScreen() {
+const { width } = Dimensions.get("window");
+
+export default function HomeScreen({ navigation }: any) {
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [monthlyTarget, setMonthlyTarget] = useState(0);
@@ -32,6 +38,7 @@ export default function HomeScreen() {
     productsCount: 0,
     salesCount: 0,
   });
+  const [fadeAnim] = useState(new Animated.Value(0));
 
   const loadData = async () => {
     const [productsData, salesData, target] = await Promise.all([
@@ -63,6 +70,12 @@ export default function HomeScreen() {
       productsCount: productsData.length,
       salesCount: salesData.length,
     });
+
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
   };
 
   useEffect(() => {
@@ -99,7 +112,7 @@ export default function HomeScreen() {
 
     return businessCalculations.calculateBusinessHealthScore(
       avgMargin,
-      products.length, // Simplified inventory turnover
+      products.length,
       businessStats.totalProfit > 0,
       salesTrend,
     );
@@ -107,10 +120,10 @@ export default function HomeScreen() {
 
   const healthScore = calculateBusinessHealth();
 
-  const getHealthColor = (score: number) => {
-    if (score >= 80) return "rachel-green";
-    if (score >= 60) return "rachel-yellow";
-    return "rachel-pink";
+  const getHealthColor = () => {
+    if (healthScore >= 80) return "#22c55e";
+    if (healthScore >= 60) return "#f59e0b";
+    return "#ef4444";
   };
 
   const calculateDailyProgress = () => {
@@ -146,289 +159,476 @@ export default function HomeScreen() {
         .reduce((sum, s) => sum + s.quantity, 0);
       return salesB - salesA;
     })
-    .slice(0, 5);
+    .slice(0, 4);
 
-  const chartData = topProducts.map((product) => {
+  const chartData = topProducts.map((product, index) => {
     const productSales = sales.filter((s) => s.productId === product.id);
     const totalQuantity = productSales.reduce((sum, s) => sum + s.quantity, 0);
     return {
-      product:
-        product.name.substring(0, 10) + (product.name.length > 10 ? "..." : ""),
-      sales: totalQuantity,
-      profit: (product.sellingPrice - product.costPerUnit) * totalQuantity,
+      x: `${index + 1}`,
+      y: totalQuantity,
+      label:
+        product.name.substring(0, 6) + (product.name.length > 6 ? "..." : ""),
     };
   });
 
+  const formatCurrency = (amount: number) => {
+    return `Rp ${amount.toLocaleString("id-ID")}`;
+  };
+
   return (
-    <ScrollView
-      style={tw`flex-1 bg-gray-50`}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-    >
-      {/* Header */}
-      <View style={tw`pt-4 pb-6 px-4 bg-white shadow-sm`}>
-        <View style={tw`flex-row justify-between items-center mb-2`}>
-          <View>
-            <Text style={tw`text-2xl font-bold text-rachel-purple`}>
-              Rachel's Hand
-            </Text>
-            <Text style={tw`text-gray-500`}>Business Dashboard</Text>
-          </View>
-          <Icon name="heart" size={28} color="#FF2D55" />
+    <SafeAreaView style={tw`flex-1 bg-white`}>
+      <ScrollView
+        style={tw`flex-1`}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#ec4899"]}
+            tintColor="#ec4899"
+          />
+        }
+      >
+        {/* Header Minimalis */}
+        <View style={tw`px-6 pt-8 pb-4`}>
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <View style={tw`flex-row justify-between items-center`}>
+              <View>
+                <Text style={tw`text-2xl font-bold text-primary-800`}>
+                  Rachel's Hand
+                </Text>
+                <Text style={tw`text-primary-400 text-sm mt-1`}>
+                  Business Dashboard
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={tw`p-2`}
+                onPress={() => navigation.navigate("Settings")}
+              >
+                <Icon name="cog-outline" size={24} color="#9ca3af" />
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
         </View>
-      </View>
 
-      {/* Business Health Score */}
-      <Surface style={tw`m-4 p-4 rounded-2xl shadow-md`}>
-        <View style={tw`flex-row justify-between items-center mb-2`}>
-          <Text style={tw`text-lg font-bold text-gray-800`}>
-            Business Health
-          </Text>
-          <Text style={tw`text-sm text-gray-500`}>Updated just now</Text>
-        </View>
+        {/* Business Health Score Minimalis */}
+        <View style={tw`px-6 mb-6`}>
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <View style={tw`flex-row items-center justify-between mb-2`}>
+              <Text style={tw`text-sm font-medium text-primary-700`}>
+                Business Health
+              </Text>
+              <View
+                style={[
+                  tw`px-3 py-1 rounded-full`,
+                  healthScore >= 80
+                    ? tw`bg-success-100`
+                    : healthScore >= 60
+                      ? tw`bg-warning-100`
+                      : tw`bg-danger-100`,
+                ]}
+              >
+                <Text
+                  style={[
+                    tw`text-xs font-bold`,
+                    healthScore >= 80
+                      ? tw`text-success-700`
+                      : healthScore >= 60
+                        ? tw`text-warning-700`
+                        : tw`text-danger-700`,
+                  ]}
+                >
+                  {healthScore >= 80
+                    ? "Excellent"
+                    : healthScore >= 60
+                      ? "Good"
+                      : "Needs Work"}
+                </Text>
+              </View>
+            </View>
 
-        <View style={tw`items-center my-4`}>
-          <View style={tw`relative`}>
-            <VictoryChart
-              theme={VictoryTheme.material}
-              width={300}
-              height={200}
-              domain={{ y: [0, 100] }}
+            <View
+              style={tw`relative h-2 bg-primary-100 rounded-full overflow-hidden`}
             >
-              <VictoryBar
-                data={[{ x: "Health", y: healthScore }]}
-                style={{
-                  data: { fill: tw.color(getHealthColor(healthScore)) },
-                }}
-                cornerRadius={{ top: 10 }}
-                barWidth={60}
+              <Animated.View
+                style={[
+                  tw`absolute h-full rounded-full`,
+                  {
+                    backgroundColor: getHealthColor(),
+                    width: `${healthScore}%`,
+                  },
+                ]}
               />
-              <VictoryAxis
-                style={{
-                  axis: { stroke: "transparent" },
-                  tickLabels: { fill: "transparent" },
-                }}
-              />
-            </VictoryChart>
-            <View style={tw`absolute inset-0 justify-center items-center`}>
-              <Text style={tw`text-4xl font-bold`}>
+            </View>
+
+            <View style={tw`flex-row justify-between mt-1`}>
+              <Text style={tw`text-xs text-primary-500`}>0</Text>
+              <Text style={tw`text-sm font-bold text-primary-800`}>
                 {Math.round(healthScore)}
               </Text>
-              <Text style={tw`text-gray-500`}>Score</Text>
+              <Text style={tw`text-xs text-primary-500`}>100</Text>
             </View>
-          </View>
-
-          <Text style={tw`text-center mt-2 text-gray-600`}>
-            {healthScore >= 80
-              ? "Excellent! Business is very healthy"
-              : healthScore >= 60
-                ? "Good! Some areas need attention"
-                : "Needs improvement. Focus on margins & sales"}
-          </Text>
+          </Animated.View>
         </View>
-      </Surface>
 
-      {/* Quick Stats Cards */}
-      <View style={tw`px-4 flex-row flex-wrap justify-between`}>
-        <Card style={tw`mb-4 w-[48%]`}>
-          <Card.Content style={tw`items-center`}>
-            <Icon name="cash" size={32} color="#7B61FF" />
-            <Text style={tw`text-lg font-bold mt-2`}>
-              Rp {businessStats.totalCapital.toLocaleString("id-ID")}
-            </Text>
-            <Text style={tw`text-gray-500 text-center`}>Total Capital</Text>
-          </Card.Content>
-        </Card>
-
-        <Card style={tw`mb-4 w-[48%]`}>
-          <Card.Content style={tw`items-center`}>
-            <Icon name="trending-up" size={32} color="#4CD964" />
-            <Text style={tw`text-lg font-bold mt-2`}>
-              Rp {businessStats.totalRevenue.toLocaleString("id-ID")}
-            </Text>
-            <Text style={tw`text-gray-500 text-center`}>Revenue</Text>
-          </Card.Content>
-        </Card>
-
-        <Card style={tw`w-[48%]`}>
-          <Card.Content style={tw`items-center`}>
-            <Icon name="account-cash" size={32} color="#FF9500" />
-            <Text style={tw`text-lg font-bold mt-2`}>
-              Rp {businessStats.totalProfit.toLocaleString("id-ID")}
-            </Text>
-            <Text style={tw`text-gray-500 text-center`}>Profit</Text>
-          </Card.Content>
-        </Card>
-
-        <Card style={tw`w-[48%]`}>
-          <Card.Content style={tw`items-center`}>
-            <Icon name="package-variant" size={32} color="#5AC8FA" />
-            <Text style={tw`text-lg font-bold mt-2`}>
-              {businessStats.productsCount}
-            </Text>
-            <Text style={tw`text-gray-500 text-center`}>Products</Text>
-          </Card.Content>
-        </Card>
-      </View>
-
-      {/* Today's Target */}
-      <Surface style={tw`m-4 p-4 rounded-2xl shadow-md`}>
-        <Text style={tw`text-lg font-bold mb-2`}>Today's Target Progress</Text>
-        <View style={tw`flex-row justify-between mb-1`}>
-          <Text style={tw`text-gray-600`}>
-            Rp {dailyProgress.revenueToDate.toLocaleString("id-ID")}
-          </Text>
-          <Text style={tw`text-gray-600`}>
-            Target: Rp {dailyProgress.targetToDate.toLocaleString("id-ID")}
-          </Text>
-        </View>
-        <ProgressBar
-          progress={dailyProgress.progress}
-          color={dailyProgress.progress >= 1 ? "#4CD964" : "#FF9500"}
-          style={tw`h-3 rounded-full`}
-        />
-        <View style={tw`flex-row justify-between mt-2`}>
-          <Text style={tw`text-sm text-gray-500`}>
-            {Math.round(dailyProgress.progress * 100)}% Completed
-          </Text>
-          {dailyProgress.progress < 1 && (
-            <Text style={tw`text-sm text-rachel-pink`}>
-              Rp{" "}
-              {Math.max(
-                0,
-                dailyProgress.targetToDate - dailyProgress.revenueToDate,
-              ).toLocaleString("id-ID")}{" "}
-              to go
-            </Text>
-          )}
-        </View>
-      </Surface>
-
-      {/* Top Products Chart */}
-      {chartData.length > 0 && (
-        <Surface style={tw`m-4 p-4 rounded-2xl shadow-md`}>
-          <Text style={tw`text-lg font-bold mb-4`}>Top Selling Products</Text>
-          <VictoryChart
-            theme={VictoryTheme.material}
-            width={350}
-            height={250}
-            domainPadding={{ x: 20 }}
+        {/* Quick Stats Grid Minimalis */}
+        <View style={tw`px-6 mb-6`}>
+          <Animated.View
+            style={[
+              tw`flex-row flex-wrap justify-between`,
+              { opacity: fadeAnim },
+            ]}
           >
-            <VictoryBar
-              data={chartData}
-              x="product"
-              y="sales"
-              style={{
-                data: { fill: tw.color("rachel-purple") },
-              }}
-              barWidth={25}
-              cornerRadius={{ top: 5 }}
-            />
-            <VictoryAxis
-              style={{
-                axis: { stroke: "#ccc" },
-                tickLabels: { fontSize: 10, padding: 5 },
-              }}
-            />
-            <VictoryAxis
-              dependentAxis
-              style={{
-                axis: { stroke: "#ccc" },
-                tickLabels: { fontSize: 10 },
-              }}
-            />
-          </VictoryChart>
-        </Surface>
-      )}
-
-      {/* Product List with Margins */}
-      <Surface style={tw`m-4 p-4 rounded-2xl shadow-md`}>
-        <View style={tw`flex-row justify-between items-center mb-4`}>
-          <Text style={tw`text-lg font-bold`}>Product List</Text>
-          <Text style={tw`text-gray-500`}>{products.length} items</Text>
-        </View>
-
-        {products.slice(0, 3).map((product) => {
-          const productSales = sales.filter((s) => s.productId === product.id);
-          const totalSold = productSales.reduce(
-            (sum, s) => sum + s.quantity,
-            0,
-          );
-
-          return (
-            <Card key={product.id} style={tw`mb-3`}>
-              <Card.Content>
-                <View style={tw`flex-row justify-between items-center`}>
-                  <View>
-                    <Text style={tw`font-bold`}>{product.name}</Text>
-                    <Text style={tw`text-gray-500 text-sm`}>
-                      Sold: {totalSold} units
+            {[
+              {
+                icon: "wallet-outline",
+                label: "Capital",
+                value: formatCurrency(businessStats.totalCapital),
+                color: "#8b5cf6",
+              },
+              {
+                icon: "trending-up",
+                label: "Revenue",
+                value: formatCurrency(businessStats.totalRevenue),
+                color: "#22c55e",
+              },
+              {
+                icon: "cash",
+                label: "Profit",
+                value: formatCurrency(businessStats.totalProfit),
+                color: "#f59e0b",
+              },
+              {
+                icon: "package-variant",
+                label: "Products",
+                value: businessStats.productsCount.toString(),
+                color: "#3b82f6",
+              },
+            ].map((stat, index) => (
+              <View key={index} style={tw`w-[48%] mb-3`}>
+                <View
+                  style={tw`bg-white p-4 rounded-xl border border-primary-100`}
+                >
+                  <View style={tw`flex-row items-center mb-2`}>
+                    <View
+                      style={[
+                        tw`w-8 h-8 rounded-lg items-center justify-center mr-2`,
+                        { backgroundColor: stat.color + "15" },
+                      ]}
+                    >
+                      <Icon name={stat.icon} size={16} color={stat.color} />
+                    </View>
+                    <Text style={tw`text-sm font-medium text-primary-700`}>
+                      {stat.label}
                     </Text>
                   </View>
-                  <View style={tw`items-end`}>
-                    <View
-                      style={tw.style(
-                        `px-3 py-1 rounded-full`,
-                        product.margin >= 50
-                          ? "bg-rachel-green/20"
-                          : product.margin >= 30
-                            ? "bg-rachel-yellow/20"
-                            : "bg-rachel-pink/20",
-                      )}
+                  <Text style={tw`text-lg font-bold text-primary-900`}>
+                    {stat.value}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </Animated.View>
+        </View>
+
+        {/* Monthly Target Minimalis */}
+        <View style={tw`px-6 mb-6`}>
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <View style={tw`bg-white p-5 rounded-xl border border-primary-100`}>
+              <View style={tw`flex-row justify-between items-center mb-3`}>
+                <Text style={tw`text-base font-bold text-primary-800`}>
+                  Monthly Target
+                </Text>
+                <Text style={tw`text-primary-600 font-medium`}>
+                  {Math.round(dailyProgress.progress * 100)}%
+                </Text>
+              </View>
+
+              <ProgressBar
+                progress={dailyProgress.progress}
+                color={dailyProgress.progress >= 1 ? "#22c55e" : "#ec4899"}
+                style={tw`h-2 rounded-full mb-3`}
+              />
+
+              <View style={tw`flex-row justify-between`}>
+                <View>
+                  <Text style={tw`text-xs text-primary-500`}>Collected</Text>
+                  <Text style={tw`text-base font-bold text-primary-900`}>
+                    {formatCurrency(dailyProgress.revenueToDate)}
+                  </Text>
+                </View>
+                <View style={tw`items-end`}>
+                  <Text style={tw`text-xs text-primary-500`}>Target</Text>
+                  <Text style={tw`text-base font-bold text-primary-900`}>
+                    {formatCurrency(dailyProgress.targetToDate)}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </Animated.View>
+        </View>
+
+        {/* Top Products Chart Minimalis */}
+        {chartData.length > 0 && (
+          <View style={tw`px-6 mb-6`}>
+            <Animated.View style={{ opacity: fadeAnim }}>
+              <View
+                style={tw`bg-white p-5 rounded-xl border border-primary-100`}
+              >
+                <View style={tw`flex-row justify-between items-center mb-4`}>
+                  <Text style={tw`text-base font-bold text-primary-800`}>
+                    Top Products
+                  </Text>
+                  <TouchableOpacity
+                    style={tw`p-1`}
+                    onPress={() => navigation.navigate("Products")}
+                  >
+                    <Icon name="chevron-right" size={20} color="#9ca3af" />
+                  </TouchableOpacity>
+                </View>
+
+                <VictoryChart
+                  theme={VictoryTheme.material}
+                  width={width - 48}
+                  height={180}
+                  domainPadding={{ x: 20 }}
+                  padding={{ top: 10, bottom: 40, left: 40, right: 10 }}
+                >
+                  <VictoryBar
+                    data={chartData}
+                    style={{
+                      data: {
+                        fill: "#ec4899",
+                      },
+                    }}
+                    barWidth={20}
+                    cornerRadius={{ top: 4 }}
+                  />
+                  <VictoryAxis
+                    style={{
+                      axis: { stroke: "#e5e5e5" },
+                      tickLabels: {
+                        fontSize: 9,
+                        padding: 5,
+                        fill: "#737373",
+                      },
+                    }}
+                  />
+                  <VictoryAxis
+                    dependentAxis
+                    style={{
+                      axis: { stroke: "#e5e5e5" },
+                      tickLabels: {
+                        fontSize: 9,
+                        padding: 5,
+                        fill: "#737373",
+                      },
+                    }}
+                  />
+                </VictoryChart>
+              </View>
+            </Animated.View>
+          </View>
+        )}
+
+        {/* Recent Products Minimalis */}
+        {products.length > 0 && (
+          <View style={tw`px-6 mb-6`}>
+            <Animated.View style={{ opacity: fadeAnim }}>
+              <View
+                style={tw`bg-white p-5 rounded-xl border border-primary-100`}
+              >
+                <View style={tw`flex-row justify-between items-center mb-4`}>
+                  <Text style={tw`text-base font-bold text-primary-800`}>
+                    Recent Products
+                  </Text>
+                  <Text style={tw`text-sm text-primary-500`}>
+                    {products.length} items
+                  </Text>
+                </View>
+
+                {products.slice(0, 3).map((product) => {
+                  const productSales = sales.filter(
+                    (s) => s.productId === product.id,
+                  );
+                  const totalSold = productSales.reduce(
+                    (sum, s) => sum + s.quantity,
+                    0,
+                  );
+
+                  return (
+                    <TouchableOpacity
+                      key={product.id}
+                      style={tw`flex-row items-center py-3 border-b border-primary-100 last:border-b-0`}
+                      onPress={() =>
+                        navigation.navigate("ProductDetail", {
+                          productId: product.id,
+                        })
+                      }
                     >
-                      <Text
-                        style={tw.style(
-                          `font-bold`,
-                          product.margin >= 50
-                            ? "text-rachel-green"
-                            : product.margin >= 30
-                              ? "text-rachel-yellow"
-                              : "text-rachel-pink",
-                        )}
+                      <View
+                        style={tw`w-10 h-10 bg-primary-100 rounded-lg items-center justify-center mr-3`}
                       >
-                        {product.margin.toFixed(1)}% Margin
+                        <Icon name="tag-outline" size={18} color="#ec4899" />
+                      </View>
+                      <View style={tw`flex-1`}>
+                        <Text style={tw`font-medium text-primary-900 mb-1`}>
+                          {product.name}
+                        </Text>
+                        <Text style={tw`text-xs text-primary-500`}>
+                          Sold: {totalSold} units
+                        </Text>
+                      </View>
+                      <View style={tw`items-end`}>
+                        <View
+                          style={[
+                            tw`px-2 py-1 rounded-full`,
+                            product.margin >= 40
+                              ? tw`bg-success-100`
+                              : product.margin >= 20
+                                ? tw`bg-warning-100`
+                                : tw`bg-danger-100`,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              tw`text-xs font-medium`,
+                              product.margin >= 40
+                                ? tw`text-success-700`
+                                : product.margin >= 20
+                                  ? tw`text-warning-700`
+                                  : tw`text-danger-700`,
+                            ]}
+                          >
+                            {product.margin.toFixed(0)}%
+                          </Text>
+                        </View>
+                        <Text
+                          style={tw`text-sm font-medium text-primary-900 mt-1`}
+                        >
+                          {formatCurrency(product.sellingPrice)}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                {products.length > 3 && (
+                  <TouchableOpacity
+                    style={tw`mt-4 pt-3 border-t border-primary-100 items-center`}
+                    onPress={() => navigation.navigate("Products")}
+                  >
+                    <Text style={tw`text-primary-600 font-medium text-sm`}>
+                      View all {products.length - 3} more products
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </Animated.View>
+          </View>
+        )}
+
+        {/* Quick Actions Minimalis */}
+        <View style={tw`px-6 mb-10`}>
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <View style={tw`bg-white p-5 rounded-xl border border-primary-100`}>
+              <Text style={tw`text-base font-bold text-primary-800 mb-4`}>
+                Quick Actions
+              </Text>
+              <View style={tw`flex-row flex-wrap justify-between`}>
+                {[
+                  {
+                    icon: "plus",
+                    label: "Add Product",
+                    color: "#ec4899",
+                    screen: "AddProduct",
+                  },
+                  {
+                    icon: "cart",
+                    label: "New Sale",
+                    color: "#22c55e",
+                    screen: "AddSale",
+                  },
+                  {
+                    icon: "chart-bar",
+                    label: "Analytics",
+                    color: "#3b82f6",
+                    screen: "Analytics",
+                  },
+                  {
+                    icon: "calculator",
+                    label: "Calculator",
+                    color: "#f59e0b",
+                    screen: "Calculator",
+                  },
+                ].map((action, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={tw`w-[48%] mb-3`}
+                    onPress={() => navigation.navigate(action.screen)}
+                  >
+                    <View style={tw`items-center py-3`}>
+                      <View
+                        style={[
+                          tw`w-12 h-12 rounded-full items-center justify-center mb-2`,
+                          { backgroundColor: action.color + "15" },
+                        ]}
+                      >
+                        <Icon
+                          name={action.icon}
+                          size={20}
+                          color={action.color}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          tw`text-xs font-medium text-center`,
+                          { color: action.color },
+                        ]}
+                      >
+                        {action.label}
                       </Text>
                     </View>
-                    <Text style={tw`text-gray-600 mt-1`}>
-                      Rp {product.sellingPrice.toLocaleString("id-ID")}
-                    </Text>
-                  </View>
-                </View>
-              </Card.Content>
-            </Card>
-          );
-        })}
-
-        {products.length > 3 && (
-          <TouchableOpacity style={tw`items-center mt-2`}>
-            <Text style={tw`text-rachel-purple font-bold`}>
-              View all {products.length - 3} more products
-            </Text>
-          </TouchableOpacity>
-        )}
-      </Surface>
-
-      {/* Empty State */}
-      {products.length === 0 && (
-        <View style={tw`m-8 p-8 items-center`}>
-          <Icon name="clipboard-text-outline" size={64} color="#ccc" />
-          <Text style={tw`text-xl font-bold mt-4 text-gray-500`}>
-            No Products Yet
-          </Text>
-          <Text style={tw`text-center text-gray-500 mt-2`}>
-            Add your first product to start tracking your business
-          </Text>
-          <Button
-            mode="contained"
-            style={tw`mt-4`}
-            buttonColor="#7B61FF"
-            onPress={() => {}}
-          >
-            Add First Product
-          </Button>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          </Animated.View>
         </View>
-      )}
-    </ScrollView>
+
+        {/* Empty State Minimalis */}
+        {products.length === 0 && (
+          <View style={tw`px-6 mb-10`}>
+            <Animated.View
+              style={[tw`items-center py-8`, { opacity: fadeAnim }]}
+            >
+              <View
+                style={tw`w-24 h-24 bg-primary-100 rounded-full items-center justify-center mb-4`}
+              >
+                <Icon name="clipboard-text-outline" size={40} color="#ec4899" />
+              </View>
+              <Text style={tw`text-xl font-bold text-primary-800 mb-2`}>
+                Welcome to Rachel's Hand
+              </Text>
+              <Text style={tw`text-center text-primary-600 text-sm mb-6 px-4`}>
+                Start by adding your first product to track sales and profits
+              </Text>
+              <TouchableOpacity
+                style={tw`bg-primary-500 rounded-xl px-6 py-3`}
+                onPress={() => navigation.navigate("AddProduct")}
+              >
+                <Text style={tw`text-white font-bold`}>Add First Product</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          </View>
+        )}
+
+        {/* Footer Minimalis */}
+        <View style={tw`py-4 items-center`}>
+          <Text style={tw`text-xs text-primary-400`}>Rachel's Hand v1.0</Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }

@@ -8,7 +8,6 @@ import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import HomeScreen from "../screens/HomeScreen";
 import AddProductScreen from "../screens/AddProductScreen";
 import ReportsScreen from "../screens/ReportsScreen";
-import LearnScreen from "../screens/LearnScreen";
 import ModalCalculatorScreen from "../screens/ModalCalculatorScreen";
 
 // Create navigators
@@ -30,8 +29,6 @@ function MainTabs() {
             iconName = focused ? "plus-circle" : "plus-circle-outline";
           } else if (route.name === "ReportsTab") {
             iconName = focused ? "chart-bar" : "chart-box-outline";
-          } else if (route.name === "LearnTab") {
-            iconName = focused ? "book" : "book-outline";
           } else if (route.name === "CalculatorTab") {
             iconName = focused ? "calculator" : "calculator-variant-outline";
           }
@@ -68,11 +65,6 @@ function MainTabs() {
         name="ReportsTab"
         component={ReportsScreen}
         options={{ title: "Laporan" }}
-      />
-      <Tab.Screen
-        name="LearnTab"
-        component={LearnScreen}
-        options={{ title: "Belajar" }}
       />
       <Tab.Screen
         name="CalculatorTab"
