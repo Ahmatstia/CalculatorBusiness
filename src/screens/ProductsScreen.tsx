@@ -262,13 +262,13 @@ export default function ProductsScreen({ navigation }: any) {
   const renderEmptyState = () => (
     <Animated.View
       style={[
-        tw`flex-1 justify-center items-center px-10`,
+        tw`flex-1 justify-center items-center px-10 pt-20`,
         { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
       ]}
     >
       <View
         style={[
-          tw`w-32 h-32 rounded-3xl items-center justify-center mb-6`,
+          tw`w-20 h-20 rounded-3xl items-center justify-center mb-6`,
           shadowStyles.medium,
           tw`bg-primary-50`,
         ]}
@@ -375,48 +375,61 @@ export default function ProductsScreen({ navigation }: any) {
   // === RENDER SORT OPTIONS ===
   const renderSortOptions = () => (
     <View style={tw`mb-6`}>
-      <Text style={tw`text-gray-700 font-semibold mb-3`}>Urutkan</Text>
-      <View style={tw`flex-row gap-2`}>
-        {[
-          { id: "name", label: "Nama", icon: "sort-alphabetical-ascending" },
-          { id: "margin", label: "Margin", icon: "percent" },
-          { id: "sales", label: "Terjual", icon: "chart-line" },
-          { id: "price", label: "Harga", icon: "tag" },
-        ].map((sortOption) => (
-          <TouchableOpacity
-            key={sortOption.id}
-            onPress={() => handleSort(sortOption.id as any)}
-            style={[
-              tw`flex-1 px-3 py-2.5 rounded-xl flex-row items-center justify-center`,
-              shadowStyles.soft,
-              sortBy === sortOption.id
-                ? tw`bg-primary-500`
-                : tw`bg-white border border-gray-200`,
-            ]}
-          >
-            <Icon
-              name={sortOption.icon}
-              size={16}
-              color={sortBy === sortOption.id ? "white" : tw.color("gray-600")}
-              style={tw`mr-2`}
-            />
-            <Text
-              style={[
-                tw`text-sm font-semibold`,
-                sortBy === sortOption.id ? tw`text-white` : tw`text-gray-600`,
-              ]}
-            >
-              {sortOption.label}
-            </Text>
-            <Icon
-              name={getSortIcon(sortOption.id as any)}
-              size={14}
-              color={sortBy === sortOption.id ? "white" : tw.color("gray-600")}
-              style={tw`ml-1`}
-            />
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Text style={tw`text-gray-700 font-semibold mb-3 text-base`}>
+        Urutkan
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={tw`pb-1`}
+      >
+        <View style={tw`flex-row gap-2`}>
+          {[
+            { id: "name", label: "Nama", icon: "sort-alphabetical-ascending" },
+            { id: "margin", label: "Margin", icon: "percent" },
+            { id: "sales", label: "Terjual", icon: "chart-line" },
+            { id: "price", label: "Harga", icon: "tag" },
+          ].map((sortOption) => {
+            const isActive = sortBy === sortOption.id;
+
+            return (
+              <TouchableOpacity
+                key={sortOption.id}
+                onPress={() => handleSort(sortOption.id as any)}
+                style={[
+                  tw`px-4 py-3 rounded-lg flex-row items-center`,
+                  shadowStyles.soft,
+                  isActive
+                    ? tw`bg-primary-500 border-primary-500`
+                    : tw`bg-white border border-gray-100`,
+                ]}
+                activeOpacity={0.7}
+              >
+                <Icon
+                  name={sortOption.icon}
+                  size={18}
+                  color={isActive ? "white" : tw.color("primary-500")}
+                  style={tw`mr-2`}
+                />
+                <Text
+                  style={[
+                    tw`text-sm font-semibold`,
+                    isActive ? tw`text-white` : tw`text-gray-700`,
+                  ]}
+                >
+                  {sortOption.label}
+                </Text>
+                <Icon
+                  name={getSortIcon(sortOption.id as any)}
+                  size={14}
+                  color={isActive ? "white" : tw.color("primary-400")}
+                  style={tw`ml-2`}
+                />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </ScrollView>
     </View>
   );
 
@@ -607,7 +620,7 @@ export default function ProductsScreen({ navigation }: any) {
         : 0;
 
     return (
-      <View style={tw`mb-6`}>
+      <View style={tw`mb-4 mt-6`}>
         <View style={tw`flex-row justify-between items-center mb-4`}>
           <Text style={tw`text-lg font-bold text-gray-800`}>Daftar Produk</Text>
           <Text style={tw`text-sm text-gray-500`}>
@@ -692,7 +705,7 @@ export default function ProductsScreen({ navigation }: any) {
           {/* Search Bar */}
           <View
             style={[
-              tw`h-14 rounded-2xl px-4 flex-row items-center`,
+              tw`h-11 rounded-2xl px-4 flex-row items-center`,
               shadowStyles.medium,
               tw`bg-white`,
             ]}
