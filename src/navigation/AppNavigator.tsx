@@ -16,7 +16,6 @@ import {
 } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
-
 // Import screens
 import HomeScreen from "../screens/HomeScreen";
 import AddProductScreen from "../screens/AddProductScreen";
@@ -25,10 +24,8 @@ import ModalCalculatorScreen from "../screens/ModalCalculatorScreen";
 import AddSaleScreen from "../screens/AddSaleScreen";
 import ProductDetailScreen from "../screens/ProductDetailScreen";
 import ProductsScreen from "../screens/ProductsScreen";
-
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
-
 // Definisikan tipe untuk Stack Navigator
 export type RootStackParamList = {
   Home: undefined;
@@ -42,37 +39,30 @@ export type RootStackParamList = {
   ProductDetail: { productId: string };
   ProductsScreen: undefined;
 };
-
 const Stack = createStackNavigator<RootStackParamList>();
 const { width } = Dimensions.get("window");
-
 // Definisikan tipe untuk context sidebar
 type SidebarContextType = {
   isOpen: boolean;
   openSidebar: () => void;
   closeSidebar: () => void;
 };
-
 // Create context untuk sidebar state
 const SidebarContext = createContext<SidebarContextType>({
   isOpen: false,
   openSidebar: () => {},
   closeSidebar: () => {},
 });
-
 // Custom hook untuk menggunakan sidebar context
 const useSidebar = () => useContext(SidebarContext);
-
 // Sidebar Component
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
 function Sidebar({ isOpen, onClose }: SidebarProps) {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const translateX = React.useRef(new Animated.Value(-width)).current;
-
   React.useEffect(() => {
     if (isOpen) {
       Animated.timing(translateX, {
@@ -88,14 +78,12 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
       }).start();
     }
   }, [isOpen]);
-
   type MenuItemType = {
     name: string;
     icon: string;
     screen: keyof RootStackParamList;
     color: string;
   };
-
   const menuItems: MenuItemType[] = [
     {
       name: "Dashboard",
@@ -134,7 +122,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
       color: "amber-600",
     },
   ];
-
   const settingsItems: MenuItemType[] = [
     {
       name: "Pengaturan",
@@ -149,7 +136,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
       screen: "Home",
     },
   ];
-
   const handleNavigation = (screen: keyof RootStackParamList) => {
     // Type assertion untuk memastikan TypeScript tahu tipe yang tepat
     switch (screen) {
@@ -186,7 +172,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
     onClose();
   };
-
   return (
     <>
       {isOpen && (
@@ -196,7 +181,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           onPress={onClose}
         />
       )}
-
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
@@ -238,7 +222,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               </TouchableOpacity>
             </View>
           </View>
-
           {/* Menu Items */}
           <ScrollView
             style={tw`flex-1`}
@@ -254,7 +237,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               {menuItems.map((item, index) => {
                 const colorValue = tw.color(item.color);
                 const bgColor = colorValue ? colorValue + "10" : "#f3f4f6";
-
                 return (
                   <TouchableOpacity
                     key={index}
@@ -282,7 +264,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
                 );
               })}
             </View>
-
             {/* Settings Section */}
             <View style={tw`px-4 mt-4`}>
               <Text
@@ -293,7 +274,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
               {settingsItems.map((item, index) => {
                 const colorValue = tw.color(item.color);
                 const bgColor = colorValue ? colorValue + "10" : "#f3f4f6";
-
                 return (
                   <TouchableOpacity
                     key={index}
@@ -316,7 +296,6 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
                 );
               })}
             </View>
-
             {/* Footer */}
             <View style={tw`px-4 mt-6 pt-4 border-t border-gray-100`}>
               <Text style={tw`text-xs text-gray-400`}>Rachel's Hand v1.0</Text>
@@ -330,20 +309,16 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
     </>
   );
 }
-
 // Header Component dengan Context
 interface CustomHeaderProps {
   title: string;
 }
-
 function CustomHeader({ title }: CustomHeaderProps) {
   const { openSidebar } = useSidebar();
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
-
   const handleNotifications = () => {
     navigation.navigate("Notifications");
   };
-
   return (
     <View
       style={[
@@ -357,11 +332,9 @@ function CustomHeader({ title }: CustomHeaderProps) {
       >
         <Icon name="menu" size={20} color={tw.color("gray-600")} />
       </TouchableOpacity>
-
       <View style={tw`flex-1 items-center`}>
         <Text style={tw`text-base font-semibold text-gray-900`}>{title}</Text>
       </View>
-
       <TouchableOpacity
         style={tw`w-10 h-10 rounded-full bg-gray-100 justify-center items-center`}
         onPress={handleNotifications}
@@ -371,7 +344,6 @@ function CustomHeader({ title }: CustomHeaderProps) {
     </View>
   );
 }
-
 // Placeholder for missing screens
 interface PlaceholderScreenProps {
   route: {
@@ -379,12 +351,10 @@ interface PlaceholderScreenProps {
   };
   navigation: any;
 }
-
 function PlaceholderScreen({ route, navigation }: PlaceholderScreenProps) {
   const handleGoBack = () => {
     navigation.goBack();
   };
-
   return (
     <View style={tw`flex-1 justify-center items-center p-6 bg-white`}>
       <View
@@ -411,7 +381,6 @@ function PlaceholderScreen({ route, navigation }: PlaceholderScreenProps) {
     </View>
   );
 }
-
 // Helper function untuk header title
 function getHeaderTitle(routeName: string): string {
   switch (routeName) {
@@ -437,17 +406,14 @@ function getHeaderTitle(routeName: string): string {
       return "Rachel's Hand";
   }
 }
-
 // Main Container dengan Sidebar
 function MainContainer() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
   const sidebarContextValue = {
     isOpen: sidebarOpen,
     openSidebar: () => setSidebarOpen(true),
     closeSidebar: () => setSidebarOpen(false),
   };
-
   return (
     <SidebarContext.Provider value={sidebarContextValue}>
       <View style={StyleSheet.absoluteFill}>
@@ -514,13 +480,11 @@ function MainContainer() {
           <Stack.Screen name="Sales" component={PlaceholderScreen} />
           <Stack.Screen name="Notifications" component={PlaceholderScreen} />
         </Stack.Navigator>
-
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       </View>
     </SidebarContext.Provider>
   );
 }
-
 // Main App Navigator
 export default function AppNavigator() {
   return (

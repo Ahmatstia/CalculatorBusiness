@@ -1,5 +1,4 @@
 import { create } from "twrnc";
-
 export const tw = create({
   theme: {
     colors: {
@@ -14,7 +13,6 @@ export const tw = create({
       "primary-700": "#be185d", // Dark pink
       "primary-800": "#9d174d", // Darker pink
       "primary-900": "#831843", // Deepest pink
-
       // Neutral Colors
       white: "#ffffff",
       black: "#000000",
@@ -28,7 +26,6 @@ export const tw = create({
       "neutral-700": "#404040", // Charcoal
       "neutral-800": "#262626", // Dark charcoal
       "neutral-900": "#171717", // Almost black
-
       // Semantic Colors - Full range
       "success-50": "#f0fdf4",
       "success-100": "#dcfce7",
@@ -40,7 +37,6 @@ export const tw = create({
       "success-700": "#15803d",
       "success-800": "#166534",
       "success-900": "#14532d",
-
       "warning-50": "#fffbeb",
       "warning-100": "#fef3c7",
       "warning-200": "#fde68a",
@@ -51,7 +47,6 @@ export const tw = create({
       "warning-700": "#b45309",
       "warning-800": "#92400e",
       "warning-900": "#78350f",
-
       "danger-50": "#fef2f2",
       "danger-100": "#fee2e2",
       "danger-200": "#fecaca",
@@ -62,7 +57,6 @@ export const tw = create({
       "danger-700": "#b91c1c",
       "danger-800": "#991b1b",
       "danger-900": "#7f1d1d",
-
       "info-50": "#eff6ff",
       "info-100": "#dbeafe",
       "info-200": "#bfdbfe",
@@ -73,7 +67,6 @@ export const tw = create({
       "info-700": "#1d4ed8",
       "info-800": "#1e40af",
       "info-900": "#1e3a8a",
-
       // Rachel's Hand Specific Colors
       "rachel-pink": "#ec4899",
       "rachel-purple": "#8b5cf6",
@@ -81,13 +74,11 @@ export const tw = create({
       "rachel-blue": "#3b82f6",
       "rachel-yellow": "#f59e0b",
       "rachel-orange": "#f97316",
-
       // Custom Colors yang digunakan di kode
       "dark-charcoal": "#374151", // Untuk teks utama
       "gray-light": "#E5E7EB", // Border light
       "gray-medium": "#9CA3AF", // Teks secondary
       "dark-gray": "#6B7280", // Teks medium
-
       // Blue variants
       "blue-50": "#EFF6FF",
       "blue-100": "#DBEAFE",
@@ -99,7 +90,6 @@ export const tw = create({
       "blue-700": "#1D4ED8",
       "blue-800": "#1E40AF",
       "blue-900": "#1E3A8A",
-
       // Gray variants
       "gray-50": "#F9FAFB",
       "gray-100": "#F3F4F6",
@@ -111,7 +101,6 @@ export const tw = create({
       "gray-700": "#374151",
       "gray-800": "#1F2937",
       "gray-900": "#111827",
-
       // Green variants
       "green-50": "#ECFDF5",
       "green-100": "#D1FAE5",
@@ -123,7 +112,6 @@ export const tw = create({
       "green-700": "#047857",
       "green-800": "#065F46",
       "green-900": "#064E3B",
-
       // Red variants
       "red-50": "#FEF2F2",
       "red-100": "#FEE2E2",
@@ -135,7 +123,6 @@ export const tw = create({
       "red-700": "#B91C1C",
       "red-800": "#991B1B",
       "red-900": "#7F1D1D",
-
       // Yellow variants
       "yellow-50": "#FFFBEB",
       "yellow-100": "#FEF3C7",
@@ -147,7 +134,6 @@ export const tw = create({
       "yellow-700": "#B45309",
       "yellow-800": "#92400E",
       "yellow-900": "#78350F",
-
       // Orange variants
       "orange-50": "#FFF7ED",
       "orange-100": "#FFEDD5",
@@ -159,7 +145,6 @@ export const tw = create({
       "orange-700": "#C2410C",
       "orange-800": "#9A3412",
       "orange-900": "#7C2D12",
-
       //pink variants
       "pink-50": "#FDF2F8",
       "pink-100": "#FCE7F3",
@@ -171,7 +156,6 @@ export const tw = create({
       "pink-700": "#BE185D",
       "pink-800": "#9D174D",
       "pink-900": "#831843",
-
       // violet variants
       "violet-50": "#F5F3FF",
       "violet-100": "#EDE9FE",
@@ -183,7 +167,6 @@ export const tw = create({
       "violet-700": "#7C3AED",
       "violet-800": "#6D28D9",
       "violet-900": "#5B21B6",
-
       // cyan variants
       "cyan-50": "#ECFEFF",
       "cyan-100": "#CFFAFE",
@@ -195,7 +178,6 @@ export const tw = create({
       "cyan-700": "#0E7490",
       "cyan-800": "#155E75",
       "cyan-900": "#164E63",
-
       // emerald variants
       "emerald-50": "#ECFDF5",
       "emerald-100": "#D1FAE5",
@@ -207,7 +189,6 @@ export const tw = create({
       "emerald-700": "#047857",
       "emerald-800": "#065F46",
       "emerald-900": "#064E3B",
-
       // amber variants
       "amber-50": "#FFFBEB",
       "amber-100": "#FEF3C7",
@@ -219,13 +200,11 @@ export const tw = create({
       "amber-700": "#B45309",
       "amber-800": "#92400E",
       "amber-900": "#78350F",
-
       // Gradient colors
       "from-white-to-gray":
         "linear-gradient(to bottom, #FFFFFF 0%, #E5E7EB 100%)",
       "from-gray-to-white":
         "linear-gradient(to bottom, #E5E7EB 0%, #FFFFFF 100%)",
-
       // Additional custom colors
       transparent: "transparent",
       "semi-transparent-white": "rgba(255, 255, 255, 0.6)",
@@ -241,7 +220,6 @@ export const tw = create({
       "gradient-to-l": "to left",
       "gradient-to-tr": "to top right",
       "gradient-to-tl": "to top left",
-
       // For gradients and accents
       "light-pink": "#FCE7F3",
       "light-purple": "#EDE9FE",
@@ -250,7 +228,6 @@ export const tw = create({
       "light-yellow": "#FEF3C7",
       "light-orange": "#FFF7ED",
       "light-cyan": "#ECFEFF",
-
       // Social colors
       instagram: "#E4405F",
       whatsapp: "#25D366",
@@ -290,7 +267,6 @@ export const tw = create({
     },
   },
 });
-
 // Helper functions untuk shadow dan border radius
 export const shadowStyles = {
   soft: {
@@ -322,5 +298,4 @@ export const shadowStyles = {
     elevation: 2,
   },
 };
-
 export default tw;

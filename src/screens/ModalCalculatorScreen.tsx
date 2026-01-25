@@ -10,30 +10,24 @@ import {
 } from "react-native";
 import { TextInput, Snackbar } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
-import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { businessCalculations } from "../utils/businessCalculations";
-
 export default function ModalCalculatorScreen({ navigation }: any) {
   // === STATE ===
   const [mode, setMode] = useState<
     "modal-to-unit" | "harga-to-modal" | "cek-untung" | "analisis"
   >("modal-to-unit");
-
   const [modalToUnitMode, setModalToUnitMode] = useState<
     "unit-didapat" | "modal-dibutuhkan"
   >("unit-didapat");
-
   const [inputs, setInputs] = useState({
     modalTotal: "",
     modalPerUnit: "",
     hargaJual: "",
     unit: "1",
   });
-
   const [targetUntung, setTargetUntung] = useState("50");
   const [caraHitung, setCaraHitung] = useState<"dari-modal" | "dari-harga">(
     "dari-modal",
@@ -41,7 +35,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
   const [result, setResult] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ visible: false, message: "" });
-
   // === FUNGSI BANTU ===
   const formatAngka = (angka: number): string => {
     if (isNaN(angka) || !isFinite(angka) || Math.abs(angka) === Infinity) {
@@ -49,26 +42,22 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     }
     return Math.round(angka).toLocaleString("id-ID");
   };
-
   const parseAngka = (text: string): number => {
     if (!text) return 0;
     const clean = text.replace(/\./g, "");
     return parseFloat(clean) || 0;
   };
-
   const formatInput = (text: string): string => {
     const numeric = text.replace(/[^0-9]/g, "");
     if (!numeric) return "";
     return parseInt(numeric).toLocaleString("id-ID");
   };
-
   // Validasi input
   const validateInputs = (): boolean => {
     const modalTotal = parseAngka(inputs.modalTotal);
     const modalPerUnit = parseAngka(inputs.modalPerUnit);
     const hargaJual = parseAngka(inputs.hargaJual);
     const unit = parseInt(inputs.unit) || 1;
-
     if (mode === "modal-to-unit" && modalToUnitMode === "unit-didapat") {
       if (modalTotal <= 0) {
         showSnackbar("Modal total harus lebih dari 0");
@@ -118,7 +107,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
         return false;
       }
     }
-
     // Validasi persentase
     const targetPersen = parseFloat(targetUntung);
     if (mode !== "cek-untung") {
@@ -131,40 +119,30 @@ export default function ModalCalculatorScreen({ navigation }: any) {
         return false;
       }
     }
-
     return true;
   };
-
   // === FUNGSI UTAMA ===
   const hitung = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
     if (!validateInputs()) {
       return;
     }
-
     const validation = businessCalculations.validateCalculatorInputs(
       mode,
       inputs,
       modalToUnitMode,
     );
-
     if (!validation.isValid) {
       showSnackbar(validation.message || "Input tidak valid");
       return;
     }
-
     setLoading(true);
-
     try {
       await new Promise((resolve) => setTimeout(resolve, 200));
-
       const modalTotal = parseAngka(inputs.modalTotal);
       const modalPerUnit = parseAngka(inputs.modalPerUnit);
       const hargaJual = parseAngka(inputs.hargaJual);
       const unit = parseInt(inputs.unit) || 1;
       const targetPersen = parseFloat(targetUntung);
-
       if (mode === "modal-to-unit") {
         const resultCalc = businessCalculations.calculateModalToUnit(
           modalTotal,
@@ -174,7 +152,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           modalToUnitMode,
           modalToUnitMode === "modal-dibutuhkan" ? unit : undefined,
         );
-
         if (
           resultCalc.modalPerUnit <= 0 &&
           caraHitung === "dari-harga" &&
@@ -184,7 +161,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           setLoading(false);
           return;
         }
-
         setResult({
           type: "modal-to-unit",
           mode: modalToUnitMode,
@@ -199,7 +175,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           caraHitung,
           modalTotal > 0 ? modalTotal : undefined,
         );
-
         setResult({
           type: "harga-to-modal",
           ...resultCalc,
@@ -211,13 +186,11 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           total: modalTotal > 0 ? modalTotal : undefined,
           perUnit: modalPerUnit > 0 ? modalPerUnit : undefined,
         };
-
         const resultCalc = businessCalculations.calculateCekUntung(
           modalInput,
           hargaJual,
           unit,
         );
-
         setResult({
           type: "cek-untung",
           ...resultCalc,
@@ -227,14 +200,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           total: modalTotal > 0 ? modalTotal : undefined,
           perUnit: modalPerUnit > 0 ? modalPerUnit : undefined,
         };
-
         const resultCalc = businessCalculations.calculateAnalisisHarga(
           modalInput,
           unit,
           targetPersen,
           caraHitung,
         );
-
         setResult({
           type: "analisis",
           ...resultCalc,
@@ -250,12 +221,9 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       setLoading(false);
     }
   };
-
   const showSnackbar = (message: string) => {
     setSnackbar({ visible: true, message });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
   };
-
   const reset = () => {
     setInputs({
       modalTotal: "",
@@ -265,7 +233,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     });
     setResult(null);
   };
-
   const handleModalInput = (type: "total" | "perUnit", value: string) => {
     if (type === "total") {
       setInputs({
@@ -281,7 +248,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       });
     }
   };
-
   // === KOMPONEN UI dengan TWRN ===
   const renderModeTabs = () => (
     <View style={tw`px-5 mt-4 mb-2`}>
@@ -314,12 +280,10 @@ export default function ModalCalculatorScreen({ navigation }: any) {
             },
           ].map((tab) => {
             const isActive = mode === tab.id;
-
             return (
               <TouchableOpacity
                 key={tab.id}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setMode(tab.id as any);
                   reset();
                 }}
@@ -343,7 +307,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                     {tab.label}
                   </Text>
                 </View>
-
                 {/* Underline indicator */}
                 {isActive && (
                   <View style={tw`w-full h-1 bg-primary-500 rounded-full`} />
@@ -355,7 +318,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       </ScrollView>
     </View>
   );
-
   const renderModalToUnitModeSelector = () => (
     <View style={tw` mb-5`}>
       <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
@@ -385,7 +347,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
             "Modal 500rb → Berapa unit?"
           </Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           onPress={() => setModalToUnitMode("modal-dibutuhkan")}
           style={[
@@ -412,7 +373,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       </View>
     </View>
   );
-
   const renderCaraHitung = () => (
     <View style={tw` mb-5`}>
       <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
@@ -440,7 +400,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           </Text>
           <Text style={tw`text-xs text-gray-500`}>Modal 10k → 50% → 15k</Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           onPress={() => setCaraHitung("dari-harga")}
           style={[
@@ -465,12 +424,10 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       </View>
     </View>
   );
-
   const renderPersenUntung = () => {
     const maxPersen = caraHitung === "dari-modal" ? 1000 : 99.99;
     const quickOptions =
       caraHitung === "dari-modal" ? [30, 50, 100] : [10, 20, 33];
-
     return (
       <View style={tw` mb-5`}>
         <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
@@ -532,7 +489,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       </View>
     );
   };
-
   const renderInput = (
     label: string,
     value: string,
@@ -563,14 +519,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       {helper && <Text style={tw`text-xs text-gray-500 mt-1`}>{helper}</Text>}
     </View>
   );
-
   const renderForm = () => (
     <View style={tw`px-5`}>
       {/* MODAL → UNIT */}
       {mode === "modal-to-unit" && (
         <>
           {renderModalToUnitModeSelector()}
-
           {modalToUnitMode === "unit-didapat" ? (
             <>
               {renderInput(
@@ -616,7 +570,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           )}
         </>
       )}
-
       {/* HARGA → MODAL */}
       {mode === "harga-to-modal" && (
         <>
@@ -638,7 +591,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           )}
         </>
       )}
-
       {/* CEK UNTUNG */}
       {mode === "cek-untung" && (
         <>
@@ -688,7 +640,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           )}
         </>
       )}
-
       {/* ANALISIS */}
       {mode === "analisis" && (
         <>
@@ -730,7 +681,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           )}
         </>
       )}
-
       {/* PERSEN UNTUNG & CARA HITUNG */}
       {(mode === "modal-to-unit" ||
         mode === "harga-to-modal" ||
@@ -740,7 +690,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           {renderCaraHitung()}
         </>
       )}
-
       {/* TOMBOL HITUNG */}
       <TouchableOpacity
         onPress={hitung}
@@ -757,10 +706,8 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       </TouchableOpacity>
     </View>
   );
-
   const renderResult = () => {
     if (!result) return null;
-
     const ResultItem = ({ label, value, color = "gray-800" }: any) => (
       <View
         style={tw`flex-row justify-between items-center py-3 border-b border-gray-100`}
@@ -769,7 +716,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
         <Text style={tw`text-sm font-semibold text-${color}`}>{value}</Text>
       </View>
     );
-
     return (
       <View style={tw`px-5 mt-4 mb-6`}>
         <View
@@ -818,7 +764,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                 />
               </>
             )}
-
           {result.type === "modal-to-unit" &&
             result.mode === "modal-dibutuhkan" && (
               <>
@@ -854,7 +799,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                 />
               </>
             )}
-
           {/* HARGA → MODAL RESULT */}
           {result.type === "harga-to-modal" && (
             <>
@@ -886,7 +830,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               )}
             </>
           )}
-
           {/* CEK UNTUNG RESULT */}
           {result.type === "cek-untung" && (
             <>
@@ -948,7 +891,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               />
             </>
           )}
-
           {/* ANALISIS RESULT */}
           {result.type === "analisis" && (
             <>
@@ -989,12 +931,10 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               />
             </>
           )}
-
           {/* ACTION BUTTONS */}
           <View style={tw`flex-row gap-3 mt-6`}>
             <TouchableOpacity
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 navigation.navigate("AddProductTab", {
                   calculatorData: result,
                   mode: result.type,
@@ -1026,7 +966,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       </View>
     );
   };
-
   return (
     <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
       <KeyboardAvoidingView
@@ -1062,16 +1001,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               </TouchableOpacity>
             </View>
           </LinearGradient>
-
           {/* MODE TABS */}
           {renderModeTabs()}
-
           {/* FORM */}
           {renderForm()}
-
           {/* RESULT */}
           {renderResult()}
-
           {/* TIPS SECTION */}
           {!result && (
             <View style={tw`px-5 mt-6`}>
@@ -1098,7 +1033,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                     </Text>
                   </View>
                 </View>
-
                 {/* Tips List - Fixed spacing */}
                 <View>
                   {[
@@ -1164,7 +1098,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                     </View>
                   ))}
                 </View>
-
                 {/* Footer Note */}
                 <View style={tw`mt-4 pt-4 border-t border-gray-100`}>
                   <Text style={tw`text-xs text-center text-gray-500`}>
@@ -1177,7 +1110,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-
       <Snackbar
         visible={snackbar.visible}
         onDismiss={() => setSnackbar({ ...snackbar, visible: false })}

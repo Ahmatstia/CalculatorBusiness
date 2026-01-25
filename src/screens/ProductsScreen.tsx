@@ -15,16 +15,12 @@ import {
 import { Snackbar, Searchbar } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Haptics from "expo-haptics";
-
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";
 import { businessCalculations } from "../utils/businessCalculations";
 import { Product, SaleRecord } from "../types";
-
 const { width } = Dimensions.get("window");
-
 export default function ProductsScreen({ navigation }: any) {
   // === STATE UTAMA ===
   const [products, setProducts] = useState<Product[]>([]);
@@ -36,26 +32,21 @@ export default function ProductsScreen({ navigation }: any) {
     "name",
   );
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-
   // === STATE UI ===
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
-
   // Animasi
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
-
   // === LOAD DATA ===
   useEffect(() => {
     loadData();
   }, []);
-
   useEffect(() => {
     filterAndSortProducts();
   }, [products, searchQuery, selectedCategory, sortBy, sortOrder]);
-
   const loadData = async () => {
     try {
       setLoading(true);
@@ -63,10 +54,8 @@ export default function ProductsScreen({ navigation }: any) {
         storage.getProducts(),
         storage.getSales(),
       ]);
-
       setProducts(productsData);
       setSales(salesData);
-
       // Animate in
       Animated.parallel([
         Animated.timing(fadeAnim, {
@@ -88,16 +77,13 @@ export default function ProductsScreen({ navigation }: any) {
       setRefreshing(false);
     }
   };
-
   const onRefresh = () => {
     setRefreshing(true);
     loadData();
   };
-
   // === FILTER & SORT ===
   const filterAndSortProducts = () => {
     let filtered = [...products];
-
     // Filter by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
@@ -108,18 +94,15 @@ export default function ProductsScreen({ navigation }: any) {
           product.notes.toLowerCase().includes(query),
       );
     }
-
     // Filter by category
     if (selectedCategory !== "all") {
       filtered = filtered.filter(
         (product) => product.category === selectedCategory,
       );
     }
-
     // Sort products
     filtered.sort((a, b) => {
       let comparison = 0;
-
       switch (sortBy) {
         case "name":
           comparison = a.name.localeCompare(b.name);
@@ -136,52 +119,40 @@ export default function ProductsScreen({ navigation }: any) {
           comparison = a.sellingPrice - b.sellingPrice;
           break;
       }
-
       return sortOrder === "asc" ? comparison : -comparison;
     });
-
     setFilteredProducts(filtered);
   };
-
   // === HELPER FUNCTIONS ===
   const getProductSales = (productId: string): number => {
     return sales
       .filter((sale) => sale.productId === productId)
       .reduce((total, sale) => total + sale.quantity, 0);
   };
-
   const getProductRevenue = (productId: string): number => {
     const product = products.find((p) => p.id === productId);
     if (!product) return 0;
-
     const unitsSold = getProductSales(productId);
     return unitsSold * product.sellingPrice;
   };
-
   const getCategories = (): string[] => {
     const categories = [...new Set(products.map((p) => p.category))];
     return ["all", ...categories];
   };
-
   const formatCurrency = (value: number): string => {
     if (!value || isNaN(value) || !isFinite(value)) return "0";
     return Math.round(value).toLocaleString("id-ID");
   };
-
   const formatCompactCurrency = (value: number): string => {
     if (value >= 1000000) return `Rp ${(value / 1000000).toFixed(1)}jt`;
     if (value >= 1000) return `Rp ${Math.round(value / 1000)}rb`;
     return `Rp ${Math.round(value)}`;
   };
-
   const showSnackbar = (message: string) => {
     setSnackbarMessage(message);
     setSnackbarVisible(true);
   };
-
   const handleDeleteProduct = (productId: string, productName: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
     Alert.alert(
       "Hapus Produk",
       `Apakah Anda yakin ingin menghapus "${productName}"?`,
@@ -203,10 +174,7 @@ export default function ProductsScreen({ navigation }: any) {
       ],
     );
   };
-
   const handleSort = (newSortBy: "name" | "margin" | "sales" | "price") => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
     if (sortBy === newSortBy) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
@@ -214,12 +182,10 @@ export default function ProductsScreen({ navigation }: any) {
       setSortOrder("asc");
     }
   };
-
   const getSortIcon = (field: "name" | "margin" | "sales" | "price") => {
     if (sortBy !== field) return "unfold-more-horizontal";
     return sortOrder === "asc" ? "arrow-up" : "arrow-down";
   };
-
   const getCategoryIcon = (category: string): string => {
     const icons: Record<string, string> = {
       food: "food",
@@ -237,7 +203,6 @@ export default function ProductsScreen({ navigation }: any) {
     };
     return icons[category] || icons.default;
   };
-
   // === RENDER LOADING ===
   if (loading && products.length === 0) {
     return (
@@ -257,7 +222,6 @@ export default function ProductsScreen({ navigation }: any) {
       </SafeAreaView>
     );
   }
-
   // === RENDER EMPTY STATE ===
   const renderEmptyState = () => (
     <Animated.View
@@ -300,11 +264,9 @@ export default function ProductsScreen({ navigation }: any) {
       </TouchableOpacity>
     </Animated.View>
   );
-
   // === RENDER CATEGORY FILTER ===
   const renderCategoryFilter = () => {
     const categories = getCategories();
-
     return (
       <View style={tw`mb-6`}>
         <Text style={tw`text-gray-700 font-semibold mb-3`}>
@@ -320,7 +282,6 @@ export default function ProductsScreen({ navigation }: any) {
               <TouchableOpacity
                 key={category}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setSelectedCategory(category);
                 }}
                 style={[
@@ -371,7 +332,6 @@ export default function ProductsScreen({ navigation }: any) {
       </View>
     );
   };
-
   // === RENDER SORT OPTIONS ===
   const renderSortOptions = () => (
     <View style={tw`mb-6`}>
@@ -391,7 +351,6 @@ export default function ProductsScreen({ navigation }: any) {
             { id: "price", label: "Harga", icon: "tag" },
           ].map((sortOption) => {
             const isActive = sortBy === sortOption.id;
-
             return (
               <TouchableOpacity
                 key={sortOption.id}
@@ -432,14 +391,12 @@ export default function ProductsScreen({ navigation }: any) {
       </ScrollView>
     </View>
   );
-
   // === RENDER PRODUCT CARD ===
   const renderProductCard = (product: Product) => {
     const unitsSold = getProductSales(product.id);
     const revenue = getProductRevenue(product.id);
     const salesProgress =
       product.targetSales > 0 ? (unitsSold / product.targetSales) * 100 : 0;
-
     return (
       <TouchableOpacity
         key={product.id}
@@ -483,7 +440,6 @@ export default function ProductsScreen({ navigation }: any) {
                 </View>
               </View>
             </View>
-
             {/* Margin Badge */}
             <View style={tw`items-end`}>
               <View
@@ -511,7 +467,6 @@ export default function ProductsScreen({ navigation }: any) {
               </View>
             </View>
           </View>
-
           {/* Price & Stats Row */}
           <View style={tw`flex-row justify-between items-center mb-4`}>
             <View style={tw`flex-1`}>
@@ -520,14 +475,12 @@ export default function ProductsScreen({ navigation }: any) {
                 {formatCompactCurrency(product.sellingPrice)}
               </Text>
             </View>
-
             <View style={tw`flex-1 items-center`}>
               <Text style={tw`text-xs text-gray-500 mb-1`}>Terjual</Text>
               <Text style={tw`font-bold text-gray-800 text-lg`}>
                 {unitsSold}
               </Text>
             </View>
-
             <View style={tw`flex-1 items-end`}>
               <Text style={tw`text-xs text-gray-500 mb-1`}>Revenue</Text>
               <Text style={tw`font-bold text-green-500 text-lg`}>
@@ -535,7 +488,6 @@ export default function ProductsScreen({ navigation }: any) {
               </Text>
             </View>
           </View>
-
           {/* Sales Progress */}
           <View style={tw`mb-3`}>
             <View style={tw`flex-row justify-between mb-1`}>
@@ -558,7 +510,6 @@ export default function ProductsScreen({ navigation }: any) {
               />
             </View>
           </View>
-
           {/* Action Buttons */}
           <View style={tw`flex-row gap-2`}>
             <TouchableOpacity
@@ -574,7 +525,6 @@ export default function ProductsScreen({ navigation }: any) {
               <Icon name="cart-plus" size={18} color="white" />
               <Text style={tw`text-white text-xs mt-1`}>Jual</Text>
             </TouchableOpacity>
-
             <TouchableOpacity
               onPress={() =>
                 navigation.navigate("ProductDetail", { productId: product.id })
@@ -588,7 +538,6 @@ export default function ProductsScreen({ navigation }: any) {
               <Icon name="eye" size={18} color="white" />
               <Text style={tw`text-white text-xs mt-1`}>Detail</Text>
             </TouchableOpacity>
-
             <TouchableOpacity
               onPress={() => handleDeleteProduct(product.id, product.name)}
               style={[
@@ -605,7 +554,6 @@ export default function ProductsScreen({ navigation }: any) {
       </TouchableOpacity>
     );
   };
-
   // === RENDER STATS SUMMARY ===
   const renderStatsSummary = () => {
     const totalProducts = products.length;
@@ -618,7 +566,6 @@ export default function ProductsScreen({ navigation }: any) {
       products.length > 0
         ? products.reduce((sum, p) => sum + p.margin, 0) / products.length
         : 0;
-
     return (
       <View style={tw`mb-4 mt-6`}>
         <View style={tw`flex-row justify-between items-center mb-4`}>
@@ -627,7 +574,6 @@ export default function ProductsScreen({ navigation }: any) {
             {filteredProducts.length} dari {totalProducts} produk
           </Text>
         </View>
-
         {/* Quick Stats */}
         <View style={tw`flex-row gap-3 mb-4`}>
           <View style={[tw`flex-1 p-3 rounded-xl`, tw`bg-blue-50`]}>
@@ -636,14 +582,12 @@ export default function ProductsScreen({ navigation }: any) {
               {totalProducts}
             </Text>
           </View>
-
           <View style={[tw`flex-1 p-3 rounded-xl`, tw`bg-green-50`]}>
             <Text style={tw`text-xs text-green-700 mb-1`}>Total Terjual</Text>
             <Text style={tw`font-bold text-green-600 text-lg`}>
               {totalSales}
             </Text>
           </View>
-
           <View style={[tw`flex-1 p-3 rounded-xl`, tw`bg-primary-50`]}>
             <Text style={tw`text-xs text-primary-700 mb-1`}>Avg Margin</Text>
             <Text style={tw`font-bold text-primary-600 text-lg`}>
@@ -654,7 +598,6 @@ export default function ProductsScreen({ navigation }: any) {
       </View>
     );
   };
-
   return (
     <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
       <ScrollView
@@ -684,7 +627,6 @@ export default function ProductsScreen({ navigation }: any) {
             >
               <Icon name="arrow-left" size={20} color="white" />
             </TouchableOpacity>
-
             <View style={tw`items-center`}>
               <Text style={tw`text-2xl font-bold text-white mb-1`}>
                 Produk Saya
@@ -693,7 +635,6 @@ export default function ProductsScreen({ navigation }: any) {
                 Kelola semua produk bisnis Anda
               </Text>
             </View>
-
             <TouchableOpacity
               onPress={() => navigation.navigate("AddProduct")}
               style={tw`w-10 h-10 rounded-full bg-white/20 items-center justify-center`}
@@ -701,7 +642,6 @@ export default function ProductsScreen({ navigation }: any) {
               <Icon name="plus" size={20} color="white" />
             </TouchableOpacity>
           </View>
-
           {/* Search Bar */}
           <View
             style={[
@@ -734,7 +674,6 @@ export default function ProductsScreen({ navigation }: any) {
             ) : null}
           </View>
         </LinearGradient>
-
         {/* Content */}
         <View style={tw`px-5 -mt-4`}>
           <Animated.View
@@ -751,7 +690,6 @@ export default function ProductsScreen({ navigation }: any) {
                 {renderStatsSummary()}
                 {renderCategoryFilter()}
                 {renderSortOptions()}
-
                 {/* Product List */}
                 <View style={tw`mb-6`}>
                   {filteredProducts.length === 0 ? (
@@ -780,7 +718,6 @@ export default function ProductsScreen({ navigation }: any) {
                     filteredProducts.map(renderProductCard)
                   )}
                 </View>
-
                 {/* Summary */}
                 {filteredProducts.length > 0 && (
                   <View
@@ -839,7 +776,6 @@ export default function ProductsScreen({ navigation }: any) {
           </Animated.View>
         </View>
       </ScrollView>
-
       {/* Floating Action Button */}
       {products.length > 0 && (
         <Animated.View
@@ -864,7 +800,6 @@ export default function ProductsScreen({ navigation }: any) {
           </TouchableOpacity>
         </Animated.View>
       )}
-
       {/* Snackbar */}
       <Snackbar
         visible={snackbarVisible}

@@ -17,30 +17,24 @@ import {
   VictoryAxis,
   VictoryPie,
 } from "victory-native";
-import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";
 import { businessCalculations } from "../utils/businessCalculations";
 import { Product, SaleRecord } from "../types";
-
 const { width } = Dimensions.get("window");
-
 // Interface untuk chart data
 interface ChartDataPoint {
   date: string;
   value: number;
 }
-
 // Interface untuk category data
 interface CategoryData {
   category: string;
   sales: number;
   color: string;
 }
-
 export default function ReportsScreen({ navigation }: any) {
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<SaleRecord[]>([]);
@@ -54,15 +48,12 @@ export default function ReportsScreen({ navigation }: any) {
     "overview" | "products" | "trends"
   >("overview");
   const [isLoading, setIsLoading] = useState(true);
-
   // Animations
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
-
   useEffect(() => {
     loadData();
   }, []);
-
   const loadData = async () => {
     try {
       setIsLoading(true);
@@ -72,7 +63,6 @@ export default function ReportsScreen({ navigation }: any) {
       ]);
       setProducts(productsData);
       setSales(salesData);
-
       // Animate in
       Animated.parallel([
         Animated.timing(fadeAnim, {
@@ -92,11 +82,9 @@ export default function ReportsScreen({ navigation }: any) {
       setIsLoading(false);
     }
   };
-
   const getSalesData = () => {
     const now = new Date();
     let startDate = new Date();
-
     switch (timeRange) {
       case "week":
         startDate.setDate(now.getDate() - 7);
@@ -108,27 +96,22 @@ export default function ReportsScreen({ navigation }: any) {
         startDate.setFullYear(now.getFullYear() - 1);
         break;
     }
-
     return sales.filter((sale) => {
       const saleDate = new Date(sale.date);
       return saleDate >= startDate && saleDate <= now;
     });
   };
-
   const getChartData = (): ChartDataPoint[] => {
     const filteredSales = getSalesData();
     const salesByDate: { [key: string]: number } = {};
-
     filteredSales.forEach((sale) => {
       const date = new Date(sale.date).toLocaleDateString("id-ID", {
         month: "short",
         day: "numeric",
       });
-
       const product = products.find((p) => p.id === sale.productId);
       if (product) {
         if (!salesByDate[date]) salesByDate[date] = 0;
-
         switch (chartType) {
           case "revenue":
             salesByDate[date] += product.sellingPrice * sale.quantity;
@@ -143,7 +126,6 @@ export default function ReportsScreen({ navigation }: any) {
         }
       }
     });
-
     return Object.entries(salesByDate)
       .map(([date, value]) => ({ date, value }))
       .sort((a, b) => {
@@ -156,12 +138,10 @@ export default function ReportsScreen({ navigation }: any) {
         }
       });
   };
-
   const getCategoryData = (): CategoryData[] => {
     const categories = [
       ...Array.from(new Set(products.map((p) => p.category))),
     ];
-
     const colors = [
       tw.color("violet-500")!,
       tw.color("primary-500")!,
@@ -172,14 +152,12 @@ export default function ReportsScreen({ navigation }: any) {
       tw.color("cyan-500")!,
       tw.color("danger-500")!,
     ];
-
     return categories.map((category, index) => {
       const categoryProducts = products.filter((p) => p.category === category);
       const categoryProductIds = categoryProducts.map((p) => p.id);
       const categorySales = getSalesData().filter((s) =>
         categoryProductIds.includes(s.productId),
       ).length;
-
       return {
         category: String(category),
         sales: categorySales,
@@ -187,10 +165,8 @@ export default function ReportsScreen({ navigation }: any) {
       };
     });
   };
-
   const calculateSummary = () => {
     const filteredSales = getSalesData();
-
     const totalRevenue = businessCalculations.calculateTotalRevenue(
       filteredSales,
       products,
@@ -204,19 +180,16 @@ export default function ReportsScreen({ navigation }: any) {
       0,
     );
     const totalProducts = products.length;
-
     const avgProfitMargin =
       products.length > 0
         ? products.reduce((sum, p) => sum + p.margin, 0) / products.length
         : 0;
-
     const bestProduct =
       products.length > 0
         ? products.reduce((best, current) =>
             current.margin > best.margin ? current : best,
           )
         : null;
-
     return {
       totalRevenue,
       totalProfit,
@@ -226,15 +199,12 @@ export default function ReportsScreen({ navigation }: any) {
       bestProduct,
     };
   };
-
   const summary = calculateSummary();
   const chartData = getChartData();
   const categoryData = getCategoryData();
-
   const formatCurrency = (amount: number) => {
     return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
   };
-
   const formatCompactCurrency = (amount: number) => {
     if (amount >= 1000000) {
       return `Rp ${(amount / 1000000).toFixed(1)}jt`;
@@ -243,31 +213,22 @@ export default function ReportsScreen({ navigation }: any) {
     }
     return `Rp ${Math.round(amount)}`;
   };
-
   const handleTabPress = (tab: "overview" | "products" | "trends") => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setActiveTab(tab);
   };
-
   const handleTimeRangeChange = (range: "week" | "month" | "year") => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setTimeRange(range);
   };
-
   const handleChartTypeChange = (type: "revenue" | "profit" | "units") => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setChartType(type);
   };
-
   const exportData = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const data = {
       products,
       sales: getSalesData(),
       summary,
       generatedAt: new Date().toISOString(),
     };
-
     Alert.alert("Export Data", "Data laporan siap untuk disimpan", [
       { text: "Batal", style: "cancel" },
       {
@@ -279,12 +240,9 @@ export default function ReportsScreen({ navigation }: any) {
       },
     ]);
   };
-
   const refreshData = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     loadData();
   };
-
   // Fungsi untuk mendapatkan target sales yang sudah dicapai
   const getSalesProgress = (product: Product) => {
     const productSales = sales.filter((s) => s.productId === product.id);
@@ -294,14 +252,12 @@ export default function ReportsScreen({ navigation }: any) {
     );
     const progress =
       product.targetSales > 0 ? (unitsSold / product.targetSales) * 100 : 0;
-
     return {
       unitsSold,
       progress: Math.min(progress, 100),
       target: product.targetSales,
     };
   };
-
   // Get correct icon for category
   const getCategoryIcon = (category: string) => {
     const icons: Record<string, string> = {
@@ -320,7 +276,6 @@ export default function ReportsScreen({ navigation }: any) {
     };
     return icons[category.toLowerCase()] || icons.default;
   };
-
   // === RENDER FUNCTIONS ===
   const renderOverviewTab = () => (
     <Animated.View
@@ -400,15 +355,12 @@ export default function ReportsScreen({ navigation }: any) {
                   {card.title}
                 </Text>
               </View>
-
               {/* Value */}
               <Text style={tw`${card.valueSize} font-bold text-gray-800 mb-1`}>
                 {card.value}
               </Text>
-
               {/* Subtitle */}
               <Text style={tw`text-xs text-gray-500`}>{card.subtitle}</Text>
-
               {/* Progress Bar khusus untuk margin */}
               {card.id === "margin" && (
                 <View style={tw`mt-3`}>
@@ -436,7 +388,6 @@ export default function ReportsScreen({ navigation }: any) {
           </View>
         ))}
       </View>
-
       {/* Category Distribution */}
       <View
         style={[
@@ -456,7 +407,6 @@ export default function ReportsScreen({ navigation }: any) {
             <Icon name="refresh" size={16} color={tw.color("gray-600")} />
           </TouchableOpacity>
         </View>
-
         {categoryData.length > 0 ? (
           <View style={tw`items-center`}>
             <VictoryPie
@@ -526,7 +476,6 @@ export default function ReportsScreen({ navigation }: any) {
       </View>
     </Animated.View>
   );
-
   const renderProductsTab = () => (
     <Animated.View
       style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
@@ -546,7 +495,6 @@ export default function ReportsScreen({ navigation }: any) {
             {products.length} produk
           </Text>
         </View>
-
         {products.length > 0 ? (
           products.map((product) => {
             const productSales = sales.filter(
@@ -558,7 +506,6 @@ export default function ReportsScreen({ navigation }: any) {
             );
             const revenue = unitsSold * product.sellingPrice;
             const salesProgress = getSalesProgress(product);
-
             return (
               <TouchableOpacity
                 key={product.id}
@@ -577,7 +524,6 @@ export default function ReportsScreen({ navigation }: any) {
                     color={tw.color("primary-500")}
                   />
                 </View>
-
                 <View style={tw`flex-1`}>
                   <Text style={tw`font-semibold text-gray-800 mb-1`}>
                     {product.name}
@@ -600,7 +546,6 @@ export default function ReportsScreen({ navigation }: any) {
                       </Text>
                     </View>
                   </View>
-
                   {/* Progress Bar */}
                   <View style={tw`h-2 bg-gray-200 rounded-full mb-1.5`}>
                     <View
@@ -619,7 +564,6 @@ export default function ReportsScreen({ navigation }: any) {
                     {salesProgress.unitsSold} / {salesProgress.target} terjual
                   </Text>
                 </View>
-
                 <View style={tw`items-end`}>
                   <Text style={tw`font-bold text-gray-800 mb-2`}>
                     {formatCompactCurrency(revenue)}
@@ -668,7 +612,6 @@ export default function ReportsScreen({ navigation }: any) {
       </View>
     </Animated.View>
   );
-
   const renderTrendsTab = () => (
     <Animated.View
       style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
@@ -710,7 +653,6 @@ export default function ReportsScreen({ navigation }: any) {
           </TouchableOpacity>
         ))}
       </View>
-
       {/* Chart Type Selector */}
       <View style={tw`flex-row gap-2 mb-5`}>
         {["revenue", "profit", "units"].map((type) => (
@@ -754,7 +696,6 @@ export default function ReportsScreen({ navigation }: any) {
           </TouchableOpacity>
         ))}
       </View>
-
       {/* Chart */}
       <View
         style={[
@@ -775,7 +716,6 @@ export default function ReportsScreen({ navigation }: any) {
                 : "1 Tahun Terakhir"}
           </Text>
         </View>
-
         {chartData.length > 0 ? (
           <View style={tw`items-center`}>
             <VictoryChart
@@ -850,7 +790,6 @@ export default function ReportsScreen({ navigation }: any) {
       </View>
     </Animated.View>
   );
-
   if (isLoading) {
     return (
       <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
@@ -869,7 +808,6 @@ export default function ReportsScreen({ navigation }: any) {
       </SafeAreaView>
     );
   }
-
   return (
     <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
       <ScrollView
@@ -900,7 +838,6 @@ export default function ReportsScreen({ navigation }: any) {
               <Icon name="refresh" size={20} color="white" />
             </TouchableOpacity>
           </View>
-
           {/* Tabs - Modern Design */}
           <View style={[tw`bg-white rounded-xl p-1`, shadowStyles.soft]}>
             <View style={tw`flex-row`}>
@@ -922,7 +859,6 @@ export default function ReportsScreen({ navigation }: any) {
                 },
               ].map((tab) => {
                 const isActive = activeTab === tab.key;
-
                 return (
                   <TouchableOpacity
                     key={tab.key}
@@ -963,7 +899,6 @@ export default function ReportsScreen({ navigation }: any) {
             </View>
           </View>
         </LinearGradient>
-
         {/* Content */}
         <View style={tw`px-3 -mt-4`}>
           <Animated.View
@@ -976,7 +911,6 @@ export default function ReportsScreen({ navigation }: any) {
             {activeTab === "products" && renderProductsTab()}
             {activeTab === "trends" && renderTrendsTab()}
           </Animated.View>
-
           {/* Summary Card */}
           {products.length > 0 && (
             <Animated.View
@@ -1030,7 +964,6 @@ export default function ReportsScreen({ navigation }: any) {
               </View>
             </Animated.View>
           )}
-
           {/* Action Buttons */}
           <Animated.View
             style={[
@@ -1051,7 +984,6 @@ export default function ReportsScreen({ navigation }: any) {
                 Export Report
               </Text>
             </TouchableOpacity>
-
             <TouchableOpacity
               style={[
                 tw`w-14 rounded-xl items-center justify-center bg-white border border-gray-200`,
@@ -1062,7 +994,6 @@ export default function ReportsScreen({ navigation }: any) {
               <Icon name="download" size={20} color={tw.color("gray-600")} />
             </TouchableOpacity>
           </Animated.View>
-
           {/* Last Updated */}
           <View style={tw`items-center pb-4`}>
             <Text style={tw`text-xs text-gray-400`}>

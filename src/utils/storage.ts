@@ -1,12 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Product, SaleRecord } from "../types";
-
 const STORAGE_KEYS = {
   PRODUCTS: "@rachels_hand:products",
   SALES: "@rachels_hand:sales",
   TARGETS: "@rachels_hand:targets",
 };
-
 export const storage = {
   // Products
   async saveProduct(product: Product): Promise<void> {
@@ -21,7 +19,6 @@ export const storage = {
       console.error("Error saving product:", error);
     }
   },
-
   async getProducts(): Promise<Product[]> {
     try {
       const productsJson = await AsyncStorage.getItem(STORAGE_KEYS.PRODUCTS);
@@ -31,7 +28,6 @@ export const storage = {
       return [];
     }
   },
-
   async updateProduct(
     productId: string,
     updates: Partial<Product>,
@@ -49,7 +45,6 @@ export const storage = {
       console.error("Error updating product:", error);
     }
   },
-
   async deleteProduct(productId: string): Promise<void> {
     try {
       const products = await this.getProducts();
@@ -62,7 +57,6 @@ export const storage = {
       console.error("Error deleting product:", error);
     }
   },
-
   // Sales
   async recordSale(sale: SaleRecord): Promise<void> {
     try {
@@ -76,7 +70,6 @@ export const storage = {
       console.error("Error recording sale:", error);
     }
   },
-
   async getSales(): Promise<SaleRecord[]> {
     try {
       const salesJson = await AsyncStorage.getItem(STORAGE_KEYS.SALES);
@@ -86,7 +79,6 @@ export const storage = {
       return [];
     }
   },
-
   async getSalesByDateRange(
     startDate: Date,
     endDate: Date,
@@ -102,7 +94,6 @@ export const storage = {
       return [];
     }
   },
-
   // Monthly Target
   async setMonthlyTarget(target: number): Promise<void> {
     try {
@@ -114,7 +105,6 @@ export const storage = {
       console.error("Error setting monthly target:", error);
     }
   },
-
   async getMonthlyTarget(): Promise<number> {
     try {
       const currentMonth = new Date().getMonth() + 1;
@@ -127,7 +117,6 @@ export const storage = {
       return 0;
     }
   },
-
   // Clear all data (for development)
   async clearAllData(): Promise<void> {
     try {

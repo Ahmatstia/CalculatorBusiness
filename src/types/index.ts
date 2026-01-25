@@ -8,13 +8,11 @@ export interface Product {
   targetSales: number;
   createdAt: Date;
   notes: string;
-
   // OPSIONAL: Tambahkan properti ini
   profitPerUnit?: number;
   breakEvenPoint?: number;
   roi?: number;
 }
-
 export interface SaleRecord {
   id: string;
   productId: string;
@@ -22,7 +20,6 @@ export interface SaleRecord {
   date: Date;
   notes?: string;
 }
-
 export interface BusinessStats {
   totalCapital: number;
   totalRevenue: number;
@@ -30,13 +27,11 @@ export interface BusinessStats {
   productsCount: number;
   salesCount: number;
 }
-
 export interface CalculatorInputs {
   bepQuantity?: number;
   targetProfit?: number;
   requiredSales?: number;
 }
-
 export interface EducationalContent {
   id: string;
   title: string;

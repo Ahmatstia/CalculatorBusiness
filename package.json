@@ -23,7 +23,6 @@
     "expo": "~50.0.0",
     "expo-app-loading": "^2.1.1",
     "expo-crypto": "~12.8.1",
-    "expo-haptics": "~12.5.0",
     "expo-linear-gradient": "^15.0.8",
     "expo-splash-screen": "~0.26.5",
     "expo-status-bar": "~1.11.1",

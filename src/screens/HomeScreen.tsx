@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { VictoryPie } from "victory-native";
 import { Circle, G, Svg, Path, Text as SvgText } from "react-native-svg";
-
 import {
   View,
   ScrollView,
@@ -23,15 +22,12 @@ import {
   VictoryClipContainer,
 } from "victory-native";
 import { LinearGradient } from "expo-linear-gradient";
-
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";
 import { businessCalculations } from "../utils/businessCalculations";
 import { Product, SaleRecord } from "../types";
-
 const { width } = Dimensions.get("window");
-
 export default function HomeScreen({ navigation }: any) {
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<SaleRecord[]>([]);
@@ -44,21 +40,17 @@ export default function HomeScreen({ navigation }: any) {
     productsCount: 0,
     salesCount: 0,
   });
-
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
-
   const loadData = async () => {
     const [productsData, salesData, target] = await Promise.all([
       storage.getProducts(),
       storage.getSales(),
       storage.getMonthlyTarget(),
     ]);
-
     setProducts(productsData);
     setSales(salesData);
     setMonthlyTarget(target);
-
     const totalCapital =
       businessCalculations.calculateTotalCapital(productsData);
     const totalRevenue = businessCalculations.calculateTotalRevenue(
@@ -69,7 +61,6 @@ export default function HomeScreen({ navigation }: any) {
       salesData,
       productsData,
     );
-
     setBusinessStats({
       totalCapital,
       totalRevenue,
@@ -77,7 +68,6 @@ export default function HomeScreen({ navigation }: any) {
       productsCount: productsData.length,
       salesCount: salesData.length,
     });
-
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -91,39 +81,32 @@ export default function HomeScreen({ navigation }: any) {
       }),
     ]).start();
   };
-
   useEffect(() => {
     loadData();
   }, []);
-
   const onRefresh = () => {
     setRefreshing(true);
     loadData().finally(() => setRefreshing(false));
   };
-
   const calculateBusinessHealth = () => {
     const avgMargin =
       products.length > 0
         ? products.reduce((sum, p) => sum + p.margin, 0) / products.length
         : 0;
-
     const today = new Date();
     const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
     const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-
     const salesThisMonth = sales.filter((s) => new Date(s.date) >= thisMonth);
     const salesLastMonth = sales.filter((s) => {
       const saleDate = new Date(s.date);
       return saleDate >= lastMonth && saleDate < thisMonth;
     });
-
     const salesTrend =
       salesThisMonth.length > salesLastMonth.length
         ? "up"
         : salesThisMonth.length < salesLastMonth.length
           ? "down"
           : "stable";
-
     return businessCalculations.calculateBusinessHealthScore(
       avgMargin,
       products.length,
@@ -131,11 +114,9 @@ export default function HomeScreen({ navigation }: any) {
       salesTrend,
     );
   };
-
   const healthScore = calculateBusinessHealth();
   const healthDescription =
     businessCalculations.getHealthScoreDescription(healthScore);
-
   const getHealthColor = () => {
     if (healthScore >= 90) return tw.color("success-500")!;
     if (healthScore >= 75) return tw.color("success-400")!;
@@ -143,7 +124,6 @@ export default function HomeScreen({ navigation }: any) {
     if (healthScore >= 40) return tw.color("warning-600")!;
     return tw.color("danger-500")!;
   };
-
   const getHealthIcon = () => {
     if (healthScore >= 90) return "heart-circle-outline";
     if (healthScore >= 75) return "heart-half-full";
@@ -151,7 +131,6 @@ export default function HomeScreen({ navigation }: any) {
     if (healthScore >= 40) return "heart-broken-outline";
     return "heart-off-outline";
   };
-
   const calculateDailyProgress = () => {
     const today = new Date();
     const daysInMonth = new Date(
@@ -160,11 +139,9 @@ export default function HomeScreen({ navigation }: any) {
       0,
     ).getDate();
     const dayOfMonth = today.getDate();
-
     const targetToDate = (monthlyTarget / daysInMonth) * dayOfMonth;
     const progress =
       monthlyTarget > 0 ? businessStats.totalRevenue / targetToDate : 0;
-
     return {
       progress: Math.min(progress, 1),
       revenueToDate: businessStats.totalRevenue,
@@ -172,9 +149,7 @@ export default function HomeScreen({ navigation }: any) {
       remainingDays: daysInMonth - dayOfMonth,
     };
   };
-
   const dailyProgress = calculateDailyProgress();
-
   const topProducts = [...products]
     .sort((a, b) => {
       const salesA = sales
@@ -186,7 +161,6 @@ export default function HomeScreen({ navigation }: any) {
       return salesB - salesA;
     })
     .slice(0, 4);
-
   const chartData = topProducts.map((product, index) => {
     const productSales = sales.filter((s) => s.productId === product.id);
     const totalQuantity = productSales.reduce((sum, s) => sum + s.quantity, 0);
@@ -198,11 +172,9 @@ export default function HomeScreen({ navigation }: any) {
       fullName: product.name,
     };
   });
-
   const formatCurrency = (amount: number) => {
     return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
   };
-
   const formatCompactCurrency = (amount: number) => {
     if (amount >= 1000000) {
       return `Rp ${(amount / 1000000).toFixed(1)}jt`;
@@ -211,7 +183,6 @@ export default function HomeScreen({ navigation }: any) {
     }
     return `Rp ${Math.round(amount)}`;
   };
-
   const getProductIcon = (category: string) => {
     const icons: Record<string, string> = {
       food: "food",
@@ -224,7 +195,6 @@ export default function HomeScreen({ navigation }: any) {
     };
     return icons[category] || icons.default;
   };
-
   return (
     <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
       <ScrollView
@@ -270,7 +240,6 @@ export default function HomeScreen({ navigation }: any) {
                 <Icon name="bell-outline" size={20} color="white" />
               </TouchableOpacity>
             </View>
-
             {/* Business Health Card */}
             <View
               style={[
@@ -311,7 +280,6 @@ export default function HomeScreen({ navigation }: any) {
                   <Text style={tw`text-xs text-gray-500`}>/100</Text>
                 </View>
               </View>
-
               <View
                 style={tw`relative h-3 bg-gray-100 rounded-full overflow-hidden mb-3`}
               >
@@ -325,7 +293,6 @@ export default function HomeScreen({ navigation }: any) {
                   ]}
                 />
               </View>
-
               <View style={tw`flex-row justify-between px-1`}>
                 <Text style={tw`text-xs text-gray-500`}>Kurang</Text>
                 <Text style={tw`text-xs text-gray-500`}>Cukup</Text>
@@ -335,7 +302,6 @@ export default function HomeScreen({ navigation }: any) {
             </View>
           </Animated.View>
         </LinearGradient>
-
         {/* Quick Stats Grid */}
         <View style={tw`px-5 -mt-4`}>
           <Animated.View
@@ -394,7 +360,6 @@ export default function HomeScreen({ navigation }: any) {
                         {stat.label}
                       </Text>
                     </View>
-
                     {/* Value - clean and simple */}
                     <Text style={tw`text-lg font-bold text-gray-800`}>
                       {index === 3
@@ -407,7 +372,6 @@ export default function HomeScreen({ navigation }: any) {
             </View>
           </Animated.View>
         </View>
-
         {/* Quick Actions */}
         <View style={tw`px-5 mb-6`}>
           <Animated.View
@@ -471,7 +435,6 @@ export default function HomeScreen({ navigation }: any) {
             </View>
           </Animated.View>
         </View>
-
         {/* Monthly Target dengan Progress */}
         <View style={tw`px-5 mb-6`}>
           <Animated.View
@@ -489,7 +452,6 @@ export default function HomeScreen({ navigation }: any) {
                   {dailyProgress.remainingDays}d left
                 </Text>
               </View>
-
               {/* Progress bar dengan label */}
               <View style={tw`mb-2`}>
                 <View style={tw`flex-row justify-between mb-1`}>
@@ -513,7 +475,6 @@ export default function HomeScreen({ navigation }: any) {
                   />
                 </View>
               </View>
-
               {/* Kebutuhan harian */}
               {dailyProgress.progress < 1 &&
                 dailyProgress.remainingDays > 0 && (
@@ -530,7 +491,6 @@ export default function HomeScreen({ navigation }: any) {
             </View>
           </Animated.View>
         </View>
-
         {/* Pie Chart untuk Distribusi Data */}
         {chartData.length > 0 && (
           <View style={tw`px-5 mb-6`}>
@@ -544,7 +504,6 @@ export default function HomeScreen({ navigation }: any) {
                 <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
                   Distribusi Data
                 </Text>
-
                 <View style={tw`flex-row items-center`}>
                   {/* Pie Chart */}
                   <View style={tw`relative w-28 h-28 mr-4`}>
@@ -558,24 +517,20 @@ export default function HomeScreen({ navigation }: any) {
                             !isNaN(item.y) &&
                             item.y > 0,
                         );
-
                         if (validChartData.length === 0) {
                           return (
                             <Circle cx="50" cy="50" r="40" fill="#e5e7eb" />
                           );
                         }
-
                         const total = validChartData.reduce(
                           (sum, item) => sum + item.y,
                           0,
                         );
-
                         if (total === 0) {
                           return (
                             <Circle cx="50" cy="50" r="40" fill="#e5e7eb" />
                           );
                         }
-
                         let currentAngle = 0;
                         const colors = [
                           "#3b82f6", // Biru
@@ -587,19 +542,16 @@ export default function HomeScreen({ navigation }: any) {
                           "#06b6d4", // Cyan
                           "#84cc16", // Lime
                         ];
-
                         // Hitung sudut untuk setiap segment
                         const segments = validChartData.map((item, index) => {
                           const percentage = item.y / total;
                           const angle = percentage * 360;
                           const largeArcFlag = angle > 180 ? 1 : 0;
-
                           // Koordinat untuk pie segment
                           const x1 =
                             50 + 40 * Math.cos((currentAngle * Math.PI) / 180);
                           const y1 =
                             50 + 40 * Math.sin((currentAngle * Math.PI) / 180);
-
                           const x2 =
                             50 +
                             40 *
@@ -612,14 +564,12 @@ export default function HomeScreen({ navigation }: any) {
                               Math.sin(
                                 ((currentAngle + angle) * Math.PI) / 180,
                               );
-
                           const pathData = [
                             `M 50 50`,
                             `L ${x1} ${y1}`,
                             `A 40 40 0 ${largeArcFlag} 1 ${x2} ${y2}`,
                             `L 50 50`,
                           ].join(" ");
-
                           const segment = (
                             <Path
                               key={index}
@@ -629,15 +579,12 @@ export default function HomeScreen({ navigation }: any) {
                               strokeWidth="1"
                             />
                           );
-
                           currentAngle += angle;
                           return segment;
                         });
-
                         return segments;
                       })()}
                     </Svg>
-
                     {/* Label tengah pie chart (opsional) */}
                     <View
                       style={tw`absolute inset-0 justify-center items-center`}
@@ -648,7 +595,6 @@ export default function HomeScreen({ navigation }: any) {
                       <Text style={tw`text-xs text-gray-500`}>Kategori</Text>
                     </View>
                   </View>
-
                   {/* Legend */}
                   <View style={tw`flex-1`}>
                     {(() => {
@@ -656,12 +602,10 @@ export default function HomeScreen({ navigation }: any) {
                       const validChartData = chartData.filter(
                         (item) => typeof item.y === "number" && !isNaN(item.y),
                       );
-
                       const total = validChartData.reduce(
                         (sum, d) => sum + d.y,
                         0,
                       );
-
                       // Jika tidak ada data valid
                       if (validChartData.length === 0 || total === 0) {
                         return (
@@ -672,14 +616,12 @@ export default function HomeScreen({ navigation }: any) {
                           </View>
                         );
                       }
-
                       return validChartData.slice(0, 8).map((item, index) => {
                         const percentage =
                           total > 0 ? (item.y / total) * 100 : 0;
                         const percentageText = isNaN(percentage)
                           ? "0"
                           : percentage.toFixed(1);
-
                         return (
                           <View
                             key={index}
@@ -732,7 +674,6 @@ export default function HomeScreen({ navigation }: any) {
                     })()}
                   </View>
                 </View>
-
                 {/* Total dengan validasi */}
                 <View style={tw`mt-3 pt-3 border-t border-gray-100`}>
                   <View style={tw`flex-row justify-between items-center`}>
@@ -754,7 +695,6 @@ export default function HomeScreen({ navigation }: any) {
             </Animated.View>
           </View>
         )}
-
         {/* Recent Products - Minimalis */}
         {products.length > 0 && (
           <View style={tw`px-5 mb-6`}>
@@ -773,7 +713,6 @@ export default function HomeScreen({ navigation }: any) {
                     {products.length} produk
                   </Text>
                 </View>
-
                 <View style={tw`bg-white rounded-lg border border-gray-100`}>
                   {products.slice(0, 3).map((product) => {
                     const productSales = sales.filter(
@@ -783,7 +722,6 @@ export default function HomeScreen({ navigation }: any) {
                       (sum, s) => sum + s.quantity,
                       0,
                     );
-
                     return (
                       <TouchableOpacity
                         key={product.id}
@@ -805,7 +743,6 @@ export default function HomeScreen({ navigation }: any) {
                             color={tw.color("primary-500")}
                           />
                         </View>
-
                         {/* Info */}
                         <View style={tw`flex-1`}>
                           <Text
@@ -823,7 +760,6 @@ export default function HomeScreen({ navigation }: any) {
                             </Text>
                           </View>
                         </View>
-
                         {/* Margin */}
                         <View style={tw`items-end`}>
                           <Text
@@ -845,7 +781,6 @@ export default function HomeScreen({ navigation }: any) {
                       </TouchableOpacity>
                     );
                   })}
-
                   {products.length > 3 && (
                     <TouchableOpacity
                       style={tw`p-3 border-t border-gray-100`}
@@ -942,7 +877,6 @@ export default function HomeScreen({ navigation }: any) {
                 </Text>
               </View>
             </View>
-
             {/* Simple stats */}
             <View style={tw`flex-row justify-center gap-6 mb-4`}>
               <View style={tw`items-center`}>
@@ -951,15 +885,12 @@ export default function HomeScreen({ navigation }: any) {
                 </Text>
                 <Text style={tw`text-xs text-gray-500`}>Products</Text>
               </View>
-
               <View style={tw`w-px h-6 bg-gray-200`} />
-
               <View style={tw`items-center`}>
                 <Text style={tw`text-lg font-bold text-primary-600`}>v1.0</Text>
                 <Text style={tw`text-xs text-gray-500`}>Version</Text>
               </View>
             </View>
-
             {/* Copyright */}
             <Text style={tw`text-xs text-gray-400 text-center`}>
               © {new Date().getFullYear()} • Made for entrepreneurs
@@ -967,7 +898,6 @@ export default function HomeScreen({ navigation }: any) {
           </View>
         </View>
       </ScrollView>
-
       {/* Floating Action Button untuk Add Sale */}
       {products.length > 0 && (
         <Animated.View

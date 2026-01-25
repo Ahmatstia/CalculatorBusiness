@@ -14,19 +14,14 @@ import {
 import { Snackbar, ProgressBar } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Haptics from "expo-haptics";
-
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";
 import { businessCalculations } from "../utils/businessCalculations";
 import { Product, SaleRecord } from "../types";
-
 const { width } = Dimensions.get("window");
-
 export default function ProductDetailScreen({ navigation, route }: any) {
   const { productId } = route.params;
-
   // === STATE UTAMA ===
   const [product, setProduct] = useState<Product | null>(null);
   const [sales, setSales] = useState<SaleRecord[]>([]);
@@ -34,33 +29,26 @@ export default function ProductDetailScreen({ navigation, route }: any) {
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
   // Animasi
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
-
   // === LOAD DATA ===
   useEffect(() => {
     loadData();
   }, [productId]);
-
   const loadData = async () => {
     try {
       setLoading(true);
-
       const [productsData, salesData] = await Promise.all([
         storage.getProducts(),
         storage.getSales(),
       ]);
-
       const foundProduct = productsData.find((p) => p.id === productId);
       if (foundProduct) {
         setProduct(foundProduct);
-
         // Filter sales for this product
         const productSales = salesData.filter((s) => s.productId === productId);
         setSales(productSales);
-
         // Animate in
         Animated.parallel([
           Animated.timing(fadeAnim, {
@@ -85,22 +73,18 @@ export default function ProductDetailScreen({ navigation, route }: any) {
       setLoading(false);
     }
   };
-
   // === PERHITUNGAN ===
   const formatCurrency = (value: number): string => {
     if (!value || isNaN(value) || !isFinite(value)) return "0";
     return Math.round(value).toLocaleString("id-ID");
   };
-
   const totalUnitsSold = sales.reduce((sum, sale) => sum + sale.quantity, 0);
   const totalRevenue = (product?.sellingPrice || 0) * totalUnitsSold;
   const totalCost = (product?.costPerUnit || 0) * totalUnitsSold;
   const totalProfit = totalRevenue - totalCost;
-
   const salesProgress = product?.targetSales
     ? (totalUnitsSold / product.targetSales) * 100
     : 0;
-
   const monthlyTarget = product?.targetSales || 0;
   const daysInMonth = new Date(
     new Date().getFullYear(),
@@ -108,43 +92,31 @@ export default function ProductDetailScreen({ navigation, route }: any) {
     0,
   ).getDate();
   const dayOfMonth = new Date().getDate();
-
   const dailyTarget = Math.ceil(monthlyTarget / 30);
   const targetToDate = (monthlyTarget / daysInMonth) * dayOfMonth;
   const progressToTarget = (totalUnitsSold / targetToDate) * 100;
-
   // === FUNGSI UTAMA ===
   const handleEditProduct = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     navigation.navigate("AddProduct", {
       productId: product?.id,
       editMode: true,
     });
   };
-
   const handleDeleteProduct = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
     try {
       await storage.deleteProduct(productId);
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showSnackbar("✅ Produk berhasil dihapus");
-
       setTimeout(() => {
         navigation.goBack();
       }, 1500);
     } catch (error) {
       console.error("Error deleting product:", error);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showSnackbar("Gagal menghapus produk");
     }
   };
-
   const handleShareProduct = async () => {
     try {
       if (!product) return;
-
       const message =
         `📊 *${product.name}*\n\n` +
         `💵 Harga Jual: Rp ${formatCurrency(product.sellingPrice)}\n` +
@@ -152,7 +124,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
         `📈 Margin: ${product.margin.toFixed(1)}%\n` +
         `🎯 Target Bulanan: ${product.targetSales} unit\n\n` +
         `_Dikelola dengan Rachel's Hand App_`;
-
       await Share.share({
         message,
         title: product.name,
@@ -161,17 +132,13 @@ export default function ProductDetailScreen({ navigation, route }: any) {
       console.error("Error sharing:", error);
     }
   };
-
   const handleQuickSale = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     navigation.navigate("AddSale", { productId });
   };
-
   const showSnackbar = (message: string) => {
     setSnackbarMessage(message);
     setSnackbarVisible(true);
   };
-
   // === RENDER LOADING ===
   if (loading || !product) {
     return (
@@ -192,7 +159,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
       </SafeAreaView>
     );
   }
-
   // === RENDER CATEGORY ICON ===
   const getCategoryIcon = () => {
     const icons: Record<string, string> = {
@@ -211,7 +177,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
     };
     return icons[product.category] || icons.default;
   };
-
   return (
     <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
       <ScrollView
@@ -233,7 +198,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
             >
               <Icon name="arrow-left" size={20} color="white" />
             </TouchableOpacity>
-
             <View style={tw`items-center`}>
               <Text style={tw`text-2xl font-bold text-white mb-1`}>
                 Detail Produk
@@ -242,7 +206,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 {product.category}
               </Text>
             </View>
-
             <TouchableOpacity
               onPress={loadData}
               style={tw`w-10 h-10 rounded-full bg-white/20 items-center justify-center`}
@@ -250,7 +213,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
               <Icon name="refresh" size={20} color="white" />
             </TouchableOpacity>
           </View>
-
           {/* Product Header Card */}
           <Animated.View
             style={[
@@ -272,7 +234,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                   color={tw.color("primary-500")}
                 />
               </View>
-
               <View style={tw`flex-1`}>
                 <Text style={tw`text-xl font-bold text-gray-800 mb-1`}>
                   {product.name}
@@ -282,7 +243,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                   {new Date(product.createdAt).toLocaleDateString("id-ID")}
                 </Text>
               </View>
-
               <View style={tw`items-end`}>
                 <View
                   style={[
@@ -310,7 +270,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 <Text style={tw`text-xs text-gray-500 mt-1`}>Margin</Text>
               </View>
             </View>
-
             {/* Quick Actions */}
             <View style={tw`flex-row gap-2`}>
               <TouchableOpacity
@@ -324,7 +283,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 <Icon name="pencil" size={18} color="white" />
                 <Text style={tw`text-white text-xs mt-1`}>Edit</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 onPress={handleQuickSale}
                 style={[
@@ -336,7 +294,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 <Icon name="cart-plus" size={18} color="white" />
                 <Text style={tw`text-white text-xs mt-1`}>Jual</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 onPress={handleShareProduct}
                 style={[
@@ -348,7 +305,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 <Icon name="share-variant" size={18} color="white" />
                 <Text style={tw`text-white text-xs mt-1`}>Share</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 onPress={() => setShowDeleteConfirm(true)}
                 style={[
@@ -363,7 +319,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
             </View>
           </Animated.View>
         </LinearGradient>
-
         {/* Content */}
         <View style={tw`px-5 -mt-4`}>
           <Animated.View
@@ -391,7 +346,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 <Text style={tw`text-lg font-semibold text-gray-800 mb-4`}>
                   Informasi Harga
                 </Text>
-
                 <View style={tw`gap-3`}>
                   <View style={tw`flex-row justify-between`}>
                     <Text style={tw`text-gray-700`}>Modal per Unit:</Text>
@@ -399,16 +353,13 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                       Rp {formatCurrency(product.costPerUnit)}
                     </Text>
                   </View>
-
                   <View style={tw`flex-row justify-between`}>
                     <Text style={tw`text-gray-700`}>Harga Jual:</Text>
                     <Text style={tw`font-semibold text-primary-500`}>
                       Rp {formatCurrency(product.sellingPrice)}
                     </Text>
                   </View>
-
                   <View style={tw`h-px bg-gray-300 my-2`} />
-
                   <View style={tw`flex-row justify-between`}>
                     <Text style={tw`text-gray-700 font-semibold`}>
                       Profit per Unit:
@@ -420,7 +371,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                       )}
                     </Text>
                   </View>
-
                   <View style={tw`flex-row justify-between`}>
                     <Text style={tw`text-gray-700`}>Markup:</Text>
                     <Text style={tw`text-primary-500`}>
@@ -436,7 +386,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 </View>
               </View>
             </View>
-
             {/* Sales Performance */}
             <View style={tw`mb-6`}>
               <View
@@ -449,7 +398,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 <Text style={tw`text-lg font-semibold text-gray-800 mb-4`}>
                   Performa Penjualan
                 </Text>
-
                 <View style={tw`gap-4`}>
                   {/* Units Sold */}
                   <View>
@@ -459,7 +407,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                         {totalUnitsSold} unit
                       </Text>
                     </View>
-
                     <View
                       style={tw`h-2 bg-gray-200 rounded-full overflow-hidden`}
                     >
@@ -475,13 +422,11 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                         ]}
                       />
                     </View>
-
                     <Text style={tw`text-xs text-gray-500 mt-1`}>
                       {totalUnitsSold} / {product.targetSales} unit
                       {salesProgress >= 100 ? " 🎉 Target tercapai!" : ""}
                     </Text>
                   </View>
-
                   {/* Revenue & Profit */}
                   <View style={tw`flex-row gap-3`}>
                     <View style={[tw`flex-1 p-3 rounded-xl`, tw`bg-green-50`]}>
@@ -492,7 +437,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                         Rp {formatCurrency(totalRevenue)}
                       </Text>
                     </View>
-
                     <View style={[tw`flex-1 p-3 rounded-xl`, tw`bg-blue-50`]}>
                       <Text style={tw`text-xs text-blue-700 mb-1`}>
                         Total Keuntungan
@@ -502,7 +446,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                       </Text>
                     </View>
                   </View>
-
                   {/* Monthly Target Progress */}
                   <View>
                     <Text style={tw`text-sm text-gray-700 mb-2`}>
@@ -531,7 +474,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 </View>
               </View>
             </View>
-
             {/* Notes */}
             {product.notes && (
               <View style={tw`mb-6`}>
@@ -551,7 +493,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 </View>
               </View>
             )}
-
             {/* Recent Sales */}
             {sales.length > 0 && (
               <View style={tw`mb-6`}>
@@ -570,7 +511,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                       {sales.length} transaksi
                     </Text>
                   </View>
-
                   <ScrollView
                     style={tw`max-h-60`}
                     showsVerticalScrollIndicator={false}
@@ -599,7 +539,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                             </Text>
                           )}
                         </View>
-
                         <View style={tw`items-end`}>
                           <Text style={tw`font-semibold text-gray-800`}>
                             {sale.quantity} unit
@@ -613,7 +552,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                         </View>
                       </View>
                     ))}
-
                     {sales.length > 10 && (
                       <Text style={tw`text-center text-gray-500 text-sm mt-2`}>
                         ... dan {sales.length - 10} transaksi lainnya
@@ -623,7 +561,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 </View>
               </View>
             )}
-
             {/* Action Buttons */}
             <View style={tw`flex-row gap-3 mb-6`}>
               <TouchableOpacity
@@ -639,7 +576,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                   Rekam Penjualan
                 </Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={[
                   tw`w-14 rounded-xl items-center justify-center bg-white border border-gray-200`,
@@ -654,7 +590,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                 />
               </TouchableOpacity>
             </View>
-
             {/* Last Updated */}
             <View style={tw`items-center pb-4`}>
               <Text style={tw`text-xs text-gray-400`}>
@@ -668,7 +603,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
           </Animated.View>
         </View>
       </ScrollView>
-
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <View
@@ -683,7 +617,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
               {sales.length > 0 &&
                 ` (${sales.length} riwayat penjualan akan dihapus)`}
             </Text>
-
             <View style={tw`flex-row gap-3`}>
               <TouchableOpacity
                 onPress={() => setShowDeleteConfirm(false)}
@@ -695,7 +628,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
               >
                 <Text style={tw`text-gray-800 font-semibold`}>Batal</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 onPress={handleDeleteProduct}
                 style={[
@@ -710,7 +642,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
           </View>
         </View>
       )}
-
       {/* Snackbar */}
       <Snackbar
         visible={snackbarVisible}

@@ -1,5 +1,4 @@
 import { Product, SaleRecord } from "../types";
-
 // Fungsi helper private (dipindahkan ke luar object)
 const getDefaultSimulationResult = () => {
   return {
@@ -17,20 +16,16 @@ const getDefaultSimulationResult = () => {
     recommendation: "maintain" as const,
   };
 };
-
 // Fungsi validasi yang lebih ketat
 const validateStrict = (value: number, name: string = "Value"): boolean => {
   return !isNaN(value) && isFinite(value) && value >= 0;
 };
-
 export const businessCalculations = {
   // === VALIDASI DASAR ===
   validateNumber(value: number, name: string = "Value"): boolean {
     return validateStrict(value, name);
   },
-
   // === KALKULASI DASAR (SUDAH DIPERBAIKI) ===
-
   // PERBAIKAN: Calculate margin percentage (profit dari harga jual)
   calculateMargin(cost: number, sellingPrice: number): number {
     if (
@@ -44,7 +39,6 @@ export const businessCalculations = {
     const margin = ((sellingPrice - cost) / sellingPrice) * 100;
     return parseFloat(margin.toFixed(2));
   },
-
   // PERBAIKAN: Calculate markup percentage (profit dari modal)
   calculateMarkup(cost: number, sellingPrice: number): number {
     if (
@@ -58,7 +52,6 @@ export const businessCalculations = {
     const markup = ((sellingPrice - cost) / cost) * 100;
     return parseFloat(markup.toFixed(2));
   },
-
   // PERBAIKAN: Calculate profit per unit
   calculateProfitPerUnit(cost: number, sellingPrice: number): number {
     if (
@@ -69,7 +62,6 @@ export const businessCalculations = {
     }
     return parseFloat((sellingPrice - cost).toFixed(2));
   },
-
   // PERBAIKAN FIXED: Calculate selling price from cost and margin
   calculateSellingPriceFromMargin(cost: number, marginPercent: number): number {
     if (
@@ -78,32 +70,25 @@ export const businessCalculations = {
     ) {
       return 0;
     }
-
     const margin = marginPercent / 100;
-
     // BUG FIXED: Margin 100% dengan cost = 0
     if (margin >= 1) {
       if (cost === 0) return Infinity; // Harga bisa berapa saja
       return 0; // Tidak mungkin mencapai margin 100%+ dengan modal > 0
     }
-
     // Margin negatif (harga di bawah modal)
     if (margin < 0) {
       return parseFloat((cost * (1 + margin)).toFixed(2));
     }
-
     // Rumus: margin = (harga - modal) / harga
     // harga = modal / (1 - margin)
     const sellingPrice = cost / (1 - margin);
-
     // Validasi hasil
     if (sellingPrice < 0 || !isFinite(sellingPrice)) {
       return 0;
     }
-
     return parseFloat(sellingPrice.toFixed(2));
   },
-
   // PERBAIKAN: Calculate selling price from cost and markup
   calculateSellingPriceFromMarkup(cost: number, markupPercent: number): number {
     if (
@@ -112,21 +97,16 @@ export const businessCalculations = {
     ) {
       return 0;
     }
-
     const markup = markupPercent / 100;
-
     // Rumus: markup = (harga - modal) / modal
     // harga = modal × (1 + markup)
     const sellingPrice = cost * (1 + markup);
-
     // Validasi hasil
     if (sellingPrice < 0 || !isFinite(sellingPrice)) {
       return 0;
     }
-
     return parseFloat(sellingPrice.toFixed(2));
   },
-
   // PERBAIKAN: Calculate cost from selling price and margin
   calculateCostFromMargin(sellingPrice: number, marginPercent: number): number {
     if (
@@ -135,21 +115,16 @@ export const businessCalculations = {
     ) {
       return 0;
     }
-
     const margin = marginPercent / 100;
-
     // Validasi: margin tidak boleh 100% atau lebih
     if (margin >= 1) {
       return 0; // Modal harus 0
     }
-
     // Rumus: margin = (harga - modal) / harga
     // modal = harga × (1 - margin)
     const cost = sellingPrice * (1 - margin);
-
     return parseFloat(cost.toFixed(2));
   },
-
   // PERBAIKAN: Calculate cost from selling price and markup
   calculateCostFromMarkup(sellingPrice: number, markupPercent: number): number {
     if (
@@ -158,26 +133,20 @@ export const businessCalculations = {
     ) {
       return 0;
     }
-
     const markup = markupPercent / 100;
-
     // Validasi: markup tidak boleh -100% atau kurang
     if (markup <= -1) {
       return Infinity; // Tidak mungkin
     }
-
     // Rumus: markup = (harga - modal) / modal
     // modal = harga / (1 + markup)
     const cost = sellingPrice / (1 + markup);
-
     // Validasi hasil
     if (cost < 0 || !isFinite(cost)) {
       return 0;
     }
-
     return parseFloat(cost.toFixed(2));
   },
-
   // === BREAK EVEN ANALYSIS ===
   // Calculate contribution margin per unit
   calculateContributionMargin(
@@ -192,7 +161,6 @@ export const businessCalculations = {
     }
     return parseFloat((sellingPrice - variableCost).toFixed(2));
   },
-
   // Calculate Break Even Point (BEP) in units
   calculateBEP(
     fixedCost: number,
@@ -206,14 +174,12 @@ export const businessCalculations = {
     ) {
       return 0;
     }
-
     const contributionMargin = sellingPrice - variableCost;
     if (contributionMargin <= 0) {
       return Infinity; // Tidak akan mencapai BEP jika contribution margin <= 0
     }
     return Math.ceil(fixedCost / contributionMargin);
   },
-
   // Calculate BEP in revenue
   calculateBEPRevenue(
     fixedCost: number,
@@ -224,7 +190,6 @@ export const businessCalculations = {
     if (bepUnits === Infinity || bepUnits === 0) return 0;
     return parseFloat((bepUnits * sellingPrice).toFixed(2));
   },
-
   // Calculate margin of safety
   calculateMarginOfSafety(currentSales: number, bepUnits: number): number {
     if (
@@ -239,7 +204,6 @@ export const businessCalculations = {
       (((currentSales - bepUnits) / currentSales) * 100).toFixed(2),
     );
   },
-
   // === TARGET PROFIT ANALYSIS ===
   // PERBAIKAN: Calculate required sales to reach target profit
   calculateRequiredSales(
@@ -256,18 +220,14 @@ export const businessCalculations = {
     ) {
       return 0;
     }
-
     const contributionMargin = sellingPrice - variableCost;
     if (contributionMargin <= 0) {
       return Infinity; // Tidak akan mencapai target profit
     }
-
     // Rumus: Unit = (Fixed Cost + Target Profit) / Contribution Margin
     const requiredUnits = (fixedCost + targetProfit) / contributionMargin;
-
     return Math.ceil(Math.max(0, requiredUnits));
   },
-
   // Calculate required revenue for target profit
   calculateRequiredRevenue(
     fixedCost: number,
@@ -284,16 +244,13 @@ export const businessCalculations = {
     if (requiredUnits === Infinity || requiredUnits === 0) return 0;
     return parseFloat((requiredUnits * sellingPrice).toFixed(2));
   },
-
   // === SALES & PROFIT ANALYSIS ===
   // PERBAIKAN: Calculate total profit from sales
   calculateTotalProfit(sales: SaleRecord[], products: Product[]): number {
     if (!sales || !products || sales.length === 0 || products.length === 0) {
       return 0;
     }
-
     let totalProfit = 0;
-
     sales.forEach((sale) => {
       const product = products.find((p) => p.id === sale.productId);
       if (product && this.validateNumber(sale.quantity, "Quantity")) {
@@ -304,46 +261,36 @@ export const businessCalculations = {
         totalProfit += profitPerUnit * sale.quantity;
       }
     });
-
     return parseFloat(totalProfit.toFixed(2));
   },
-
   // Calculate total revenue from sales
   calculateTotalRevenue(sales: SaleRecord[], products: Product[]): number {
     if (!sales || !products || sales.length === 0 || products.length === 0) {
       return 0;
     }
-
     let totalRevenue = 0;
-
     sales.forEach((sale) => {
       const product = products.find((p) => p.id === sale.productId);
       if (product && this.validateNumber(sale.quantity, "Quantity")) {
         totalRevenue += product.sellingPrice * sale.quantity;
       }
     });
-
     return parseFloat(totalRevenue.toFixed(2));
   },
-
   // Calculate total cost from sales
   calculateTotalCost(sales: SaleRecord[], products: Product[]): number {
     if (!sales || !products || sales.length === 0 || products.length === 0) {
       return 0;
     }
-
     let totalCost = 0;
-
     sales.forEach((sale) => {
       const product = products.find((p) => p.id === sale.productId);
       if (product && this.validateNumber(sale.quantity, "Quantity")) {
         totalCost += product.costPerUnit * sale.quantity;
       }
     });
-
     return parseFloat(totalCost.toFixed(2));
   },
-
   // PERBAIKAN: Calculate average profit margin from sales
   calculateAverageProfitMargin(
     sales: SaleRecord[],
@@ -351,21 +298,16 @@ export const businessCalculations = {
   ): number {
     const totalRevenue = this.calculateTotalRevenue(sales, products);
     const totalCost = this.calculateTotalCost(sales, products);
-
     if (totalRevenue === 0) return 0;
-
     // margin = (revenue - cost) / revenue * 100%
     const profit = totalRevenue - totalCost;
     const margin = (profit / totalRevenue) * 100;
-
     return parseFloat(margin.toFixed(2));
   },
-
   // === INVENTORY ANALYSIS ===
   // PERBAIKAN: Calculate total capital invested in inventory
   calculateTotalCapital(products: Product[]): number {
     if (!products || products.length === 0) return 0;
-
     const total = products.reduce((total, product) => {
       if (
         this.validateNumber(product.costPerUnit, "Cost per Unit") &&
@@ -375,10 +317,8 @@ export const businessCalculations = {
       }
       return total;
     }, 0);
-
     return parseFloat(total.toFixed(2));
   },
-
   // Calculate inventory turnover ratio
   calculateInventoryTurnover(
     costOfGoodsSold: number,
@@ -393,7 +333,6 @@ export const businessCalculations = {
     if (averageInventory === 0) return Infinity;
     return parseFloat((costOfGoodsSold / averageInventory).toFixed(2));
   },
-
   // === BUSINESS HEALTH ANALYSIS ===
   // Calculate business health score (0-100)
   calculateBusinessHealthScore(
@@ -403,7 +342,6 @@ export const businessCalculations = {
     salesTrend: "up" | "stable" | "down",
   ): number {
     let score = 0;
-
     // Profit margin component (0-40 points)
     if (profitMargin > 50) score += 40;
     else if (profitMargin > 30) score += 35;
@@ -411,7 +349,6 @@ export const businessCalculations = {
     else if (profitMargin > 10) score += 15;
     else if (profitMargin > 0) score += 5;
     else if (profitMargin < 0) score -= 10; // Penalty for negative margin
-
     // Inventory turnover component (0-30 points)
     if (inventoryTurnover > 12)
       score += 30; // Monthly turnover (optimal)
@@ -421,20 +358,16 @@ export const businessCalculations = {
     else if (inventoryTurnover > 2) score += 10;
     else if (inventoryTurnover > 0) score += 5;
     else if (inventoryTurnover === 0) score -= 5; // No turnover
-
     // Cash flow component (0-20 points)
     if (cashFlowPositive) score += 20;
     else score -= 10; // Negative cash flow penalty
-
     // Sales trend component (0-10 points)
     if (salesTrend === "up") score += 10;
     else if (salesTrend === "stable") score += 5;
     else if (salesTrend === "down") score -= 5;
-
     // Clamp score between 0 and 100
     return Math.max(0, Math.min(score, 100));
   },
-
   // Get health score description
   getHealthScoreDescription(score: number): string {
     if (score >= 90) return "Excellent";
@@ -443,7 +376,6 @@ export const businessCalculations = {
     if (score >= 40) return "Needs Improvement";
     return "Poor";
   },
-
   // === SALES TARGET ANALYSIS ===
   // Calculate daily sales target based on monthly target
   calculateDailyTarget(
@@ -470,7 +402,6 @@ export const businessCalculations = {
         onTrack: false,
       };
     }
-
     if (dayOfMonth > daysInMonth || dayOfMonth < 1) {
       return {
         targetToDate: 0,
@@ -480,14 +411,12 @@ export const businessCalculations = {
         onTrack: false,
       };
     }
-
     const targetToDate = (monthlyTarget / daysInMonth) * dayOfMonth;
     const remainingDays = daysInMonth - dayOfMonth;
     const dailyRequired =
       remainingDays > 0 ? (monthlyTarget - targetToDate) / remainingDays : 0;
     const progressPercent = (dayOfMonth / daysInMonth) * 100;
     const onTrack = dailyRequired <= monthlyTarget / daysInMonth;
-
     return {
       targetToDate: parseFloat(targetToDate.toFixed(2)),
       remainingDays,
@@ -496,7 +425,6 @@ export const businessCalculations = {
       onTrack,
     };
   },
-
   // === PRICE SIMULATION ===
   simulatePriceChange(
     currentPrice: number,
@@ -528,36 +456,28 @@ export const businessCalculations = {
     ) {
       return getDefaultSimulationResult();
     }
-
     // Jika costPerUnit tidak diberikan, asumsi 60% dari current price (40% margin)
     const actualCostPerUnit =
       costPerUnit !== undefined &&
       this.validateNumber(costPerUnit, "Cost per Unit")
         ? costPerUnit
         : currentPrice * 0.6;
-
     // PERBAIKAN: Hitung perubahan dengan logika yang benar
     const priceChangePercent = ((newPrice - currentPrice) / currentPrice) * 100;
-
     // Elasticity: % perubahan penjualan = -elasticity × % perubahan harga
     const salesChangePercent = -priceElasticity * (priceChangePercent / 100);
-
     // Pastikan penjualan baru tidak negatif
     const newSales = Math.max(0, currentSales * (1 + salesChangePercent));
-
     const currentRevenue = currentPrice * currentSales;
     const newRevenue = newPrice * newSales;
-
     const revenueChange =
       currentRevenue > 0
         ? ((newRevenue - currentRevenue) / currentRevenue) * 100
         : newRevenue > 0
           ? 100
           : 0;
-
     const currentProfit = (currentPrice - actualCostPerUnit) * currentSales;
     const newProfit = (newPrice - actualCostPerUnit) * newSales;
-
     const profitChange =
       currentProfit !== 0
         ? ((newProfit - currentProfit) / Math.abs(currentProfit)) * 100
@@ -566,15 +486,12 @@ export const businessCalculations = {
           : newProfit < 0
             ? -100
             : 0;
-
     // PERBAIKAN: Hitung margin dengan fungsi yang sudah diperbaiki
     const currentMargin = this.calculateMargin(actualCostPerUnit, currentPrice);
     const newMargin = this.calculateMargin(actualCostPerUnit, newPrice);
     const marginChange = newMargin - currentMargin;
-
     // PERBAIKAN FIXED: Analisis rekomendasi yang lebih akurat
     let recommendation: "increase" | "decrease" | "maintain" = "maintain";
-
     // LOGIKA PERBAIKAN: Prioritaskan profit tertinggi
     if (newProfit > currentProfit) {
       recommendation = newPrice > currentPrice ? "increase" : "decrease";
@@ -592,7 +509,6 @@ export const businessCalculations = {
         recommendation = newPrice > actualCostPerUnit ? "increase" : "decrease";
       }
     }
-
     return {
       newSales: Math.round(newSales),
       revenueChange: parseFloat(revenueChange.toFixed(2)),
@@ -608,7 +524,6 @@ export const businessCalculations = {
       recommendation,
     };
   },
-
   // === ROI CALCULATION ===
   calculateROI(investment: number, netProfit: number): number {
     if (
@@ -620,7 +535,6 @@ export const businessCalculations = {
     if (investment === 0) return netProfit > 0 ? Infinity : 0;
     return parseFloat(((netProfit / investment) * 100).toFixed(2));
   },
-
   // Calculate payback period
   calculatePaybackPeriod(investment: number, monthlyCashFlow: number): number {
     if (
@@ -632,7 +546,6 @@ export const businessCalculations = {
     if (monthlyCashFlow <= 0) return Infinity;
     return parseFloat((investment / monthlyCashFlow).toFixed(2));
   },
-
   // === FINANCIAL RATIOS ===
   calculateGrossProfitMargin(revenue: number, cogs: number): number {
     if (
@@ -644,7 +557,6 @@ export const businessCalculations = {
     if (revenue === 0) return 0;
     return parseFloat((((revenue - cogs) / revenue) * 100).toFixed(2));
   },
-
   calculateNetProfitMargin(revenue: number, netProfit: number): number {
     if (
       !this.validateNumber(revenue, "Revenue") ||
@@ -655,7 +567,6 @@ export const businessCalculations = {
     if (revenue === 0) return 0;
     return parseFloat(((netProfit / revenue) * 100).toFixed(2));
   },
-
   // === FORECASTING ===
   forecastSales(
     currentSales: number,
@@ -669,41 +580,33 @@ export const businessCalculations = {
     ) {
       return [];
     }
-
     const growthRate = growthRatePercent / 100;
     const forecast: number[] = [];
-
     for (let i = 0; i < periods; i++) {
       const forecasted = currentSales * Math.pow(1 + growthRate, i + 1);
       forecast.push(parseFloat(forecasted.toFixed(2)));
     }
-
     return forecast;
   },
-
   // === FUNGSI BARU: KONVERSI MARGIN ↔ MARKUP ===
   convertMarginToMarkup(marginPercent: number): number {
     if (!this.validateNumber(marginPercent, "Margin") || marginPercent >= 100) {
       return Infinity;
     }
     if (marginPercent === 0) return 0;
-
     const margin = marginPercent / 100;
     const markup = margin / (1 - margin);
     return parseFloat((markup * 100).toFixed(2));
   },
-
   convertMarkupToMargin(markupPercent: number): number {
     if (!this.validateNumber(markupPercent, "Markup")) {
       return 0;
     }
     if (markupPercent === 0) return 0;
-
     const markup = markupPercent / 100;
     const margin = markup / (1 + markup);
     return parseFloat((margin * 100).toFixed(2));
   },
-
   // === FUNGSI BARU: VALIDASI BISNIS ===
   validateBusinessLogic(
     cost: number,
@@ -715,15 +618,12 @@ export const businessCalculations = {
   } {
     const warnings: string[] = [];
     const suggestions: string[] = [];
-
     if (cost <= 0) {
       warnings.push("Modal harus lebih dari 0");
     }
-
     if (sellingPrice <= 0) {
       warnings.push("Harga jual harus lebih dari 0");
     }
-
     if (cost > 0 && sellingPrice > 0) {
       if (sellingPrice < cost) {
         warnings.push("Harga jual lebih rendah dari modal (akan rugi)");
@@ -732,24 +632,20 @@ export const businessCalculations = {
             (cost * 1.1).toLocaleString("id-ID"),
         );
       }
-
       if (sellingPrice > cost * 10) {
         warnings.push(
           "Harga jual lebih dari 10x lipat modal (mungkin terlalu tinggi)",
         );
         suggestions.push("Periksa apakah harga kompetitif di pasar");
       }
-
       const margin = this.calculateMargin(cost, sellingPrice);
       const markup = this.calculateMarkup(cost, sellingPrice);
-
       if (margin < 10) {
         warnings.push("Margin kurang dari 10% (profitabilitas rendah)");
         suggestions.push(
           "Pertimbangkan menaikkan harga atau mencari supplier dengan modal lebih murah",
         );
       }
-
       if (markup > 200) {
         warnings.push(
           "Markup lebih dari 200% (harga mungkin tidak kompetitif)",
@@ -757,14 +653,12 @@ export const businessCalculations = {
         suggestions.push("Tinjau harga pasar untuk produk serupa");
       }
     }
-
     return {
       isValid: warnings.length === 0,
       warnings,
       suggestions,
     };
   },
-
   // === FUNGSI KHUSUS UNTUK KALKULATOR MODAL ===
   calculateModalToUnit(
     modalTotal: number,
@@ -795,32 +689,25 @@ export const businessCalculations = {
         marginAktual: 0,
       };
     }
-
     let modalPerUnitCalc: number;
-
     if (caraHitung === "dari-modal") {
       modalPerUnitCalc = this.calculateCostFromMarkup(hargaJual, targetPersen);
     } else {
       modalPerUnitCalc = this.calculateCostFromMargin(hargaJual, targetPersen);
     }
-
     // PERBAIKAN: Cegah modal per unit terlalu kecil (divisi oleh 0)
     if (modalPerUnitCalc < 0.01) {
       modalPerUnitCalc = 0;
     }
-
     const untungPerUnit = hargaJual - modalPerUnitCalc;
-
     if (mode === "unit-didapat") {
       // PERBAIKAN: Batasi unit maksimum dan cegah infinity
       const unitDapat =
         modalPerUnitCalc > 0.01
           ? Math.min(Math.floor(modalTotal / modalPerUnitCalc), 1000000)
           : 0;
-
       const totalUntung = unitDapat * untungPerUnit;
       const modalDigunakan = unitDapat * modalPerUnitCalc;
-
       return {
         unitDapat,
         modalPerUnit: modalPerUnitCalc,
@@ -842,7 +729,6 @@ export const businessCalculations = {
       if (!unitTarget || unitTarget <= 0) unitTarget = 1;
       const modalDibutuhkan = modalPerUnitCalc * unitTarget;
       const totalUntung = untungPerUnit * unitTarget;
-
       return {
         modalDibutuhkan,
         modalPerUnit: modalPerUnitCalc,
@@ -860,7 +746,6 @@ export const businessCalculations = {
       };
     }
   },
-
   calculateHargaToModal(
     hargaJual: number,
     targetPersen: number,
@@ -886,22 +771,17 @@ export const businessCalculations = {
         marginAktual: 0,
       };
     }
-
     let modalPerUnitCalc: number;
-
     if (caraHitung === "dari-modal") {
       modalPerUnitCalc = this.calculateCostFromMarkup(hargaJual, targetPersen);
     } else {
       modalPerUnitCalc = this.calculateCostFromMargin(hargaJual, targetPersen);
     }
-
     // PERBAIKAN: Cegah nilai negatif
     if (modalPerUnitCalc < 0) {
       modalPerUnitCalc = 0;
     }
-
     const untungPerUnit = hargaJual - modalPerUnitCalc;
-
     const result: any = {
       modalPerUnit: modalPerUnitCalc,
       harga: hargaJual,
@@ -915,14 +795,12 @@ export const businessCalculations = {
           ? targetPersen
           : this.calculateMargin(modalPerUnitCalc, hargaJual),
     };
-
     // Jika ada modal tersedia, hitung unit yang bisa dibeli
     if (modalTersedia && modalTersedia > 0) {
       const unitDapat =
         modalPerUnitCalc > 0.01
           ? Math.min(Math.floor(modalTersedia / modalPerUnitCalc), 1000000)
           : 0;
-
       result.unitDapat = unitDapat;
       result.totalUntung = unitDapat * untungPerUnit;
       result.modalDigunakan = unitDapat * modalPerUnitCalc;
@@ -930,10 +808,8 @@ export const businessCalculations = {
         (modalTersedia - (result.modalDigunakan || 0)).toFixed(2),
       );
     }
-
     return result;
   },
-
   // PERBAIKAN FIXED: Fungsi cek untung dengan penanganan division by zero
   calculateCekUntung(
     modalInput: { total?: number; perUnit?: number },
@@ -952,7 +828,6 @@ export const businessCalculations = {
   } {
     let modalPerUnitCalc: number;
     let totalModal: number;
-
     if (modalInput.total && modalInput.total > 0) {
       modalPerUnitCalc = modalInput.total / unit;
       totalModal = modalInput.total;
@@ -972,10 +847,8 @@ export const businessCalculations = {
         levelUntung: "SEDIKIT",
       };
     }
-
     const untungPerUnit = hargaJual - modalPerUnitCalc;
     const totalUntung = untungPerUnit * unit;
-
     // PERBAIKAN: Cegah division by zero
     const persenDariModal =
       modalPerUnitCalc !== 0
@@ -983,17 +856,14 @@ export const businessCalculations = {
         : untungPerUnit > 0
           ? Infinity
           : 0;
-
     const persenDariHarga =
       hargaJual !== 0 ? (untungPerUnit / hargaJual) * 100 : 0;
-
     let levelUntung: "SEDIKIT" | "SEDANG" | "BESAR" = "SEDIKIT";
     if (Math.abs(persenDariModal) >= 50) {
       levelUntung = "BESAR";
     } else if (Math.abs(persenDariModal) >= 20) {
       levelUntung = "SEDANG";
     }
-
     return {
       modalPerUnit: modalPerUnitCalc,
       totalModal,
@@ -1006,7 +876,6 @@ export const businessCalculations = {
       levelUntung,
     };
   },
-
   calculateAnalisisHarga(
     modalInput: { total?: number; perUnit?: number },
     unit: number,
@@ -1023,7 +892,6 @@ export const businessCalculations = {
   } {
     let modalPerUnitCalc: number;
     let totalModal: number;
-
     if (modalInput.total && modalInput.total > 0) {
       modalPerUnitCalc = modalInput.total / unit;
       totalModal = modalInput.total;
@@ -1041,9 +909,7 @@ export const businessCalculations = {
         markupAktual: 0,
       };
     }
-
     let hargaRekomendasi: number;
-
     if (caraHitung === "dari-modal") {
       hargaRekomendasi = this.calculateSellingPriceFromMarkup(
         modalPerUnitCalc,
@@ -1055,15 +921,12 @@ export const businessCalculations = {
         targetPersen,
       );
     }
-
     // PERBAIKAN: Validasi harga rekomendasi
     if (!this.validateNumber(hargaRekomendasi) || hargaRekomendasi <= 0) {
       hargaRekomendasi = modalPerUnitCalc * 1.1; // Default 10% markup
     }
-
     const untungPerUnit = hargaRekomendasi - modalPerUnitCalc;
     const totalUntung = untungPerUnit * unit;
-
     return {
       modalPerUnit: modalPerUnitCalc,
       totalModal,
@@ -1074,7 +937,6 @@ export const businessCalculations = {
       markupAktual: this.calculateMarkup(modalPerUnitCalc, hargaRekomendasi),
     };
   },
-
   // === FUNGSI VALIDASI UNTUK KALKULATOR ===
   validateCalculatorInputs(
     mode: "modal-to-unit" | "harga-to-modal" | "cek-untung" | "analisis",
@@ -1087,7 +949,6 @@ export const businessCalculations = {
       const clean = str.replace(/\./g, "");
       return parseFloat(clean) || 0;
     };
-
     if (mode === "modal-to-unit") {
       if (modalToUnitMode === "unit-didapat") {
         const modalTotal = parseNumber(inputs.modalTotal);
@@ -1114,7 +975,6 @@ export const businessCalculations = {
       const modalPerUnit = parseNumber(inputs.modalPerUnit);
       const hargaJual = parseNumber(inputs.hargaJual);
       const unit = parseInt(inputs.unit) || 0;
-
       if (!modalTotal && !modalPerUnit) {
         return {
           isValid: false,
@@ -1131,7 +991,6 @@ export const businessCalculations = {
       const modalTotal = parseNumber(inputs.modalTotal);
       const modalPerUnit = parseNumber(inputs.modalPerUnit);
       const unit = parseInt(inputs.unit) || 0;
-
       if (!modalTotal && !modalPerUnit) {
         return {
           isValid: false,
@@ -1142,7 +1001,6 @@ export const businessCalculations = {
         return { isValid: false, message: "Unit harus lebih dari 0" };
       }
     }
-
     return { isValid: true };
   },
 };

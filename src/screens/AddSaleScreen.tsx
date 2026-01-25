@@ -16,21 +16,16 @@ import { Picker } from "@react-native-picker/picker";
 import { Snackbar, Modal, Portal } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Haptics from "expo-haptics";
-
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";
 import { businessCalculations } from "../utils/businessCalculations";
 import { Product, SaleRecord } from "../types";
-
 const { width } = Dimensions.get("window");
-
 // Fungsi generate ID
 const generateId = (): string => {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
 };
-
 export default function AddSaleScreen({ navigation, route }: any) {
   // === STATE UTAMA ===
   const [products, setProducts] = useState<Product[]>([]);
@@ -39,22 +34,18 @@ export default function AddSaleScreen({ navigation, route }: any) {
   const [date, setDate] = useState<Date>(new Date());
   const [notes, setNotes] = useState<string>("");
   const [customerName, setCustomerName] = useState<string>("");
-
   // === STATE UI ===
   const [loading, setLoading] = useState(false);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
-
   // Animasi
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
-
   // === LOAD DATA ===
   useEffect(() => {
     loadProducts();
-
     // Animate in
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -69,16 +60,13 @@ export default function AddSaleScreen({ navigation, route }: any) {
       }),
     ]).start();
   }, []);
-
   const loadProducts = async () => {
     try {
       const productsData = await storage.getProducts();
       setProducts(productsData);
-
       if (productsData.length > 0) {
         // Auto select first product
         setSelectedProductId(productsData[0].id);
-
         // Pre-fill from route params (jika ada)
         if (route.params?.productId) {
           const productFromParam = productsData.find(
@@ -94,15 +82,12 @@ export default function AddSaleScreen({ navigation, route }: any) {
       showSnackbar("Gagal memuat data produk");
     }
   };
-
   // === PRODUK YANG DIPILIH ===
   const selectedProduct = products.find((p) => p.id === selectedProductId);
-
   // === PERHITUNGAN ===
   const qty = parseInt(quantity) || 0;
   const sellingPrice = selectedProduct?.sellingPrice || 0;
   const costPerUnit = selectedProduct?.costPerUnit || 0;
-
   const totalRevenue = sellingPrice * qty;
   const totalCost = costPerUnit * qty;
   const totalProfit = totalRevenue - totalCost;
@@ -110,35 +95,27 @@ export default function AddSaleScreen({ navigation, route }: any) {
     totalCost,
     totalRevenue,
   );
-
   // Format currency
   const formatCurrency = (value: number): string => {
     if (!value || isNaN(value) || !isFinite(value)) return "0";
     return Math.round(value).toLocaleString("id-ID");
   };
-
   // === FUNGSI UTAMA ===
   const handleSaveSale = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
     // Validasi
     if (!selectedProductId) {
       showSnackbar("Pilih produk terlebih dahulu!");
       return;
     }
-
     if (qty <= 0) {
       showSnackbar("Jumlah harus lebih dari 0");
       return;
     }
-
     if (qty > 1000) {
       showSnackbar("Maksimal 1000 unit per transaksi");
       return;
     }
-
     setLoading(true);
-
     try {
       const sale: SaleRecord = {
         id: generateId(),
@@ -147,14 +124,10 @@ export default function AddSaleScreen({ navigation, route }: any) {
         date: date,
         notes: notes.trim() || undefined,
       };
-
       await storage.recordSale(sale);
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showSnackbar(
         `✅ Penjualan berhasil direkam! (+Rp ${formatCurrency(totalRevenue)})`,
       );
-
       // Reset form setelah sukses (opsional)
       setTimeout(() => {
         if (products.length > 0) {
@@ -165,23 +138,19 @@ export default function AddSaleScreen({ navigation, route }: any) {
           setDate(new Date());
         }
         setLoading(false);
-
         // Auto navigate back after delay (opsional)
         // navigation.goBack();
       }, 1500);
     } catch (error) {
       console.error("Error saving sale:", error);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showSnackbar("Gagal menyimpan penjualan");
       setLoading(false);
     }
   };
-
   const showSnackbar = (message: string) => {
     setSnackbarMessage(message);
     setSnackbarVisible(true);
   };
-
   // === HANDLER QUANTITY ===
   const handleQuantityChange = (text: string) => {
     const clean = text.replace(/[^0-9]/g, "");
@@ -189,32 +158,22 @@ export default function AddSaleScreen({ navigation, route }: any) {
       setQuantity("");
       return;
     }
-
     const num = parseInt(clean);
     if (num > 9999) {
       setQuantity("9999");
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return;
     }
-
     setQuantity(clean);
   };
-
   const adjustQuantity = (change: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
     const current = parseInt(quantity) || 0;
     const newValue = Math.max(1, current + change);
-
     if (newValue > 9999) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showSnackbar("Maksimal 9999 unit");
       return;
     }
-
     setQuantity(newValue.toString());
   };
-
   // === RENDER PRODUCT SELECTOR MODAL ===
   const renderProductModal = () => (
     <Portal>
@@ -230,7 +189,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
         <Text style={tw`text-xl font-bold text-gray-800 mb-4`}>
           Pilih Produk
         </Text>
-
         <ScrollView style={tw`max-h-96`} showsVerticalScrollIndicator={false}>
           {products.map((product) => (
             <TouchableOpacity
@@ -238,7 +196,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
               onPress={() => {
                 setSelectedProductId(product.id);
                 setShowProductModal(false);
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               }}
               style={[
                 tw`p-4 rounded-2xl mb-3 flex-row items-center`,
@@ -275,7 +232,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
                   }
                 />
               </View>
-
               <View style={tw`flex-1`}>
                 <Text
                   style={tw`font-semibold text-gray-800 mb-1`}
@@ -312,7 +268,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
                   </View>
                 </View>
               </View>
-
               {selectedProductId === product.id && (
                 <Icon
                   name="check-circle"
@@ -323,7 +278,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
             </TouchableOpacity>
           ))}
         </ScrollView>
-
         <TouchableOpacity
           onPress={() => setShowProductModal(false)}
           style={[
@@ -337,7 +291,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
       </Modal>
     </Portal>
   );
-
   // === RENDER QUICK QUANTITY BUTTONS ===
   const renderQuickQuantity = () => (
     <View style={tw`mb-6`}>
@@ -348,7 +301,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
             key={num}
             onPress={() => {
               setQuantity(num.toString());
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             }}
             style={[
               tw`px-4 py-3 rounded-xl items-center`,
@@ -381,7 +333,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
       </View>
     </View>
   );
-
   // === RENDER EMPTY STATE ===
   const renderEmptyState = () => (
     <Animated.View
@@ -425,7 +376,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
       </TouchableOpacity>
     </Animated.View>
   );
-
   // === RENDER MAIN FORM ===
   const renderForm = () => (
     <Animated.View
@@ -441,10 +391,8 @@ export default function AddSaleScreen({ navigation, route }: any) {
         {/* Product Selection */}
         <View style={tw`mb-6`}>
           <Text style={tw`text-gray-700 font-semibold mb-3`}>Pilih Produk</Text>
-
           <TouchableOpacity
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setShowProductModal(true);
             }}
             style={[
@@ -496,7 +444,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
             )}
             <Icon name="chevron-down" size={24} color={tw.color("gray-500")!} />
           </TouchableOpacity>
-
           {/* Product Summary Card */}
           {selectedProduct && (
             <View
@@ -530,13 +477,11 @@ export default function AddSaleScreen({ navigation, route }: any) {
             </View>
           )}
         </View>
-
         {/* Quantity Input */}
         <View style={tw`mb-6`}>
           <Text style={tw`text-gray-700 font-semibold mb-3`}>
             Jumlah Unit Terjual
           </Text>
-
           <View style={tw`flex-row items-center mb-4`}>
             {/* Minus Button */}
             <TouchableOpacity
@@ -558,7 +503,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
                 }
               />
             </TouchableOpacity>
-
             {/* Quantity Display */}
             <View
               style={[
@@ -570,7 +514,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
               <Text style={tw`text-2xl font-bold text-primary-600`}>{qty}</Text>
               <Text style={tw`text-xs text-gray-500 mt-1`}>unit</Text>
             </View>
-
             {/* Plus Button */}
             <TouchableOpacity
               onPress={() => adjustQuantity(1)}
@@ -592,7 +535,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
               />
             </TouchableOpacity>
           </View>
-
           {/* Manual Input */}
           <View
             style={[
@@ -621,17 +563,14 @@ export default function AddSaleScreen({ navigation, route }: any) {
             </View>
             <Text style={tw`text-gray-500`}>unit</Text>
           </View>
-
           {/* Quick Quantity Buttons */}
           {renderQuickQuantity()}
         </View>
-
         {/* Customer & Notes (Optional) */}
         <View style={tw`mb-6`}>
           <Text style={tw`text-gray-700 font-semibold mb-3`}>
             Informasi Tambahan (Opsional)
           </Text>
-
           {/* Customer Name */}
           <View style={tw`mb-4`}>
             <Text style={tw`text-gray-600 text-sm mb-2`}>Nama Pelanggan</Text>
@@ -658,7 +597,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
               />
             </View>
           </View>
-
           {/* Notes */}
           <View>
             <Text style={tw`text-gray-600 text-sm mb-2`}>Catatan</Text>
@@ -685,13 +623,11 @@ export default function AddSaleScreen({ navigation, route }: any) {
             </Text>
           </View>
         </View>
-
         {/* Transaction Summary */}
         <View style={tw`mb-6`}>
           <Text style={tw`text-gray-700 font-semibold mb-4`}>
             Ringkasan Transaksi
           </Text>
-
           <View
             style={[
               tw`rounded-2xl p-5`,
@@ -722,7 +658,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
                 </Text>
               </View>
             </View>
-
             {/* Detail */}
             <View style={tw`gap-3`}>
               <View style={tw`flex-row justify-between`}>
@@ -731,14 +666,11 @@ export default function AddSaleScreen({ navigation, route }: any) {
                   Rp {formatCurrency(sellingPrice)}
                 </Text>
               </View>
-
               <View style={tw`flex-row justify-between`}>
                 <Text style={tw`text-gray-700`}>Jumlah unit:</Text>
                 <Text style={tw`text-gray-800`}>{qty} unit</Text>
               </View>
-
               <View style={tw`h-px bg-gray-300 my-2`} />
-
               <View style={tw`flex-row justify-between`}>
                 <Text style={tw`text-gray-700 font-semibold`}>
                   Total Pendapatan:
@@ -747,16 +679,13 @@ export default function AddSaleScreen({ navigation, route }: any) {
                   Rp {formatCurrency(totalRevenue)}
                 </Text>
               </View>
-
               <View style={tw`flex-row justify-between`}>
                 <Text style={tw`text-gray-700`}>Total Modal:</Text>
                 <Text style={tw`text-gray-800`}>
                   Rp {formatCurrency(totalCost)}
                 </Text>
               </View>
-
               <View style={tw`h-px bg-gray-300 my-2`} />
-
               <View style={tw`flex-row justify-between items-center`}>
                 <Text style={tw`text-gray-700 font-semibold`}>
                   Keuntungan Bersih:
@@ -785,7 +714,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
                 </View>
               </View>
             </View>
-
             {/* Tips */}
             <View
               style={tw`mt-6 bg-blue-50 rounded-xl p-4 border border-blue-100`}
@@ -801,13 +729,11 @@ export default function AddSaleScreen({ navigation, route }: any) {
             </View>
           </View>
         </View>
-
         {/* Recent Sales Preview */}
         <View style={tw`mb-6`}>
           <Text style={tw`text-gray-700 font-semibold mb-3`}>
             Penjualan Terakhir Produk Ini
           </Text>
-
           <View
             style={[
               tw`rounded-xl p-4`,
@@ -823,7 +749,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
       </ScrollView>
     </Animated.View>
   );
-
   return (
     <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
       <KeyboardAvoidingView
@@ -844,7 +769,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
             >
               <Icon name="arrow-left" size={20} color="white" />
             </TouchableOpacity>
-
             <View style={tw`items-center`}>
               <Text style={tw`text-2xl font-bold text-white mb-1`}>
                 Rekam Penjualan
@@ -853,7 +777,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
                 Catat setiap transaksi dengan mudah
               </Text>
             </View>
-
             <TouchableOpacity
               onPress={loadProducts}
               style={tw`w-10 h-10 rounded-full bg-white/20 items-center justify-center`}
@@ -861,7 +784,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
               <Icon name="refresh" size={20} color="white" />
             </TouchableOpacity>
           </View>
-
           {/* Stats Bar */}
           <View style={tw`flex-row justify-between items-center`}>
             <View style={tw`items-center`}>
@@ -870,9 +792,7 @@ export default function AddSaleScreen({ navigation, route }: any) {
                 {products.length}
               </Text>
             </View>
-
             <View style={tw`w-px h-6 bg-white/30`} />
-
             <View style={tw`items-center`}>
               <Text style={tw`text-white text-sm opacity-90`}>Hari Ini</Text>
               <Text style={tw`text-white text-lg font-bold`}>
@@ -882,21 +802,17 @@ export default function AddSaleScreen({ navigation, route }: any) {
                 })}
               </Text>
             </View>
-
             <View style={tw`w-px h-6 bg-white/30`} />
-
             <View style={tw`items-center`}>
               <Text style={tw`text-white text-sm opacity-90`}>Target</Text>
               <Text style={tw`text-white text-lg font-bold`}>+{qty}</Text>
             </View>
           </View>
         </LinearGradient>
-
         {/* Content */}
         <View style={tw`flex-1 px-5 pt-5`}>
           {products.length === 0 ? renderEmptyState() : renderForm()}
         </View>
-
         {/* Fixed Bottom Navigation */}
         {products.length > 0 && (
           <View
@@ -913,7 +829,6 @@ export default function AddSaleScreen({ navigation, route }: any) {
               >
                 <Text style={tw`text-gray-800 font-semibold`}>Batal</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 onPress={handleSaveSale}
                 disabled={loading || !selectedProductId || qty <= 0}
@@ -947,13 +862,11 @@ export default function AddSaleScreen({ navigation, route }: any) {
                 )}
               </TouchableOpacity>
             </View>
-
             {!selectedProductId && (
               <Text style={tw`text-red-500 text-xs text-center mt-2`}>
                 ⚠️ Pilih produk terlebih dahulu
               </Text>
             )}
-
             {qty <= 0 && selectedProductId && (
               <Text style={tw`text-red-500 text-xs text-center mt-2`}>
                 ⚠️ Jumlah harus lebih dari 0
@@ -961,10 +874,8 @@ export default function AddSaleScreen({ navigation, route }: any) {
             )}
           </View>
         )}
-
         {/* Modals */}
         {renderProductModal()}
-
         {/* Snackbar */}
         <Snackbar
           visible={snackbarVisible}
