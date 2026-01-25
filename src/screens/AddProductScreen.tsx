@@ -13,7 +13,7 @@ import {
 import { Snackbar, Modal, Portal } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { Slider } from "@miblanchard/react-native-slider";
-import Animated, { FadeIn, SlideInRight } from "react-native-reanimated";
+import Animated, { SlideInRight } from "react-native-reanimated";
 
 import { tw } from "../utils/twConfig";
 import { storage } from "../utils/storage";
@@ -30,19 +30,10 @@ const generateId = (): string => {
 interface CostItem {
   id: string;
   name: string;
-  cost: number;
+  unitCost: number; // Biaya per item bahan baku
+  quantity: number; // Jumlah bahan yang dibutuhkan untuk membuat X unit produk
+  totalCost: number; // unitCost × quantity
 }
-
-// Daftar kategori
-const categoryOptions = [
-  { value: "food", label: "Makanan", icon: "food" },
-  { value: "drink", label: "Minuman", icon: "cup" },
-  { value: "dessert", label: "Dessert", icon: "cake" },
-  { value: "snack", label: "Snack", icon: "popcorn" },
-  { value: "bread", label: "Roti & Kue", icon: "bread-slice" },
-  { value: "coffee", label: "Kopi & Teh", icon: "coffee" },
-  { value: "custom", label: "Lainnya", icon: "dots-horizontal" },
-];
 
 export default function AddProductScreen({ navigation }: any) {
   // === STATE UTAMA ===
@@ -62,18 +53,22 @@ export default function AddProductScreen({ navigation }: any) {
   const [customCategory, setCustomCategory] = useState("");
   const [showCategoryModal, setShowCategoryModal] = useState(false);
 
+  // === STATE BARU UNTUK PRODUKSI ===
+  const [productionUnitCount, setProductionUnitCount] = useState<number>(10); // Jumlah unit yang akan dibuat
   const [costItems, setCostItems] = useState<CostItem[]>([
-    { id: generateId(), name: "Bahan Baku", cost: 0 },
-    { id: generateId(), name: "Packaging", cost: 0 },
-    { id: generateId(), name: "Tenaga Kerja", cost: 0 },
-    { id: generateId(), name: "Overhead", cost: 0 },
+    {
+      id: generateId(),
+      name: "Bahan Baku Utama",
+      unitCost: 0,
+      quantity: 1,
+      totalCost: 0,
+    },
   ]);
 
   const [calculationType, setCalculationType] = useState<"markup" | "margin">(
     "markup",
   );
   const [targetPercent, setTargetPercent] = useState<string>("50");
-
   const [useManualPrice, setUseManualPrice] = useState(false);
   const [manualPrice, setManualPrice] = useState("");
 
@@ -81,29 +76,37 @@ export default function AddProductScreen({ navigation }: any) {
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
 
-  // === STATE BARU UNTUK TOTAL MODAL ===
-  const [totalUnit, setTotalUnit] = useState<string>("1"); // Jumlah unit yang akan diproduksi
-  const [showTotalModal, setShowTotalModal] = useState(false); // Tampilkan perhitungan total modal
-  const [batchSize, setBatchSize] = useState<string>(""); // Ukuran batch (optional)
-
-  // === VARIABEL BANTU ===
-  const [lastCalculatedPercent, setLastCalculatedPercent] =
-    useState<string>("50");
-
   // === CALCULATED VALUES ===
-  const totalCostPerUnit = costItems.reduce((sum, item) => sum + item.cost, 0);
-  const totalModalKeseluruhan = totalCostPerUnit * (parseInt(totalUnit) || 1);
-  const profitPerUnit = (product.sellingPrice || 0) - totalCostPerUnit;
-  const totalProfit = profitPerUnit * (parseInt(totalUnit) || 1);
+  // Hitung total biaya untuk membuat X unit produk
+  const totalProductionCost = costItems.reduce(
+    (sum, item) => sum + item.totalCost,
+    0,
+  );
+
+  // Hitung biaya per unit = total biaya ÷ jumlah unit yang dibuat
+  const costPerUnit =
+    productionUnitCount > 0
+      ? totalProductionCost / productionUnitCount
+      : totalProductionCost;
+
+  // Profit calculations
+  const sellingPrice = product.sellingPrice || 0;
+  const profitPerUnit = sellingPrice - costPerUnit;
+  const totalProfit = profitPerUnit * productionUnitCount;
   const currentMargin = product.margin || 0;
 
   // === EFFECTS ===
+  // Update product cost per unit ketika costItems berubah
   useEffect(() => {
-    setProduct((prev) => ({ ...prev, costPerUnit: totalCostPerUnit }));
-  }, [costItems]);
+    setProduct((prev) => ({
+      ...prev,
+      costPerUnit: costPerUnit,
+    }));
+  }, [costPerUnit]);
 
+  // Auto calculate price ketika cost atau persentase berubah
   useEffect(() => {
-    const cost = totalCostPerUnit;
+    const cost = costPerUnit;
 
     if (cost <= 0 || useManualPrice) return;
 
@@ -144,14 +147,13 @@ export default function AddProductScreen({ navigation }: any) {
       sellingPrice: roundedPrice,
       margin: newMargin,
     }));
+  }, [costPerUnit, targetPercent, calculationType, useManualPrice]);
 
-    setLastCalculatedPercent(targetPercent);
-  }, [totalCostPerUnit, targetPercent, calculationType, useManualPrice]);
-
+  // Handle manual price input
   useEffect(() => {
     if (!useManualPrice || !manualPrice) return;
 
-    const cost = totalCostPerUnit;
+    const cost = costPerUnit;
     const price = parseInt(manualPrice.replace(/\./g, "")) || 0;
 
     if (price > 0) {
@@ -172,7 +174,7 @@ export default function AddProductScreen({ navigation }: any) {
 
       setTargetPercent(calculatedPercent.toFixed(0));
     }
-  }, [manualPrice, useManualPrice, totalCostPerUnit]);
+  }, [manualPrice, useManualPrice, costPerUnit]);
 
   // === FUNCTIONS ===
   const formatCurrency = (value: number) => {
@@ -192,65 +194,24 @@ export default function AddProductScreen({ navigation }: any) {
     return parseFloat(clean) || 0;
   };
 
-  const handleCategorySelect = (value: string) => {
-    if (value === "custom") {
-      setShowCategoryModal(true);
-    } else {
-      setProduct({ ...product, category: value });
-    }
-  };
-
-  const handleCustomCategorySave = () => {
-    if (customCategory.trim()) {
-      setProduct({ ...product, category: customCategory.trim() });
-      setShowCategoryModal(false);
-      setCustomCategory("");
-    }
-  };
-
-  const applyQuickPrice = (percent: number, type: "markup" | "margin") => {
-    const cost = totalCostPerUnit;
-
-    if (cost <= 0) {
-      showSnackbar("Isi biaya produksi dulu");
-      return;
-    }
-
-    let price = 0;
-
-    if (type === "markup") {
-      price = businessCalculations.calculateSellingPriceFromMarkup(
-        cost,
-        percent,
-      );
-    } else {
-      if (percent >= 100) {
-        showSnackbar("Margin tidak boleh 100% atau lebih");
-        return;
-      }
-      price = businessCalculations.calculateSellingPriceFromMargin(
-        cost,
-        percent,
-      );
-    }
-
-    if (!price || price <= 0 || !isFinite(price)) {
-      showSnackbar(`Harga tidak valid dengan ${percent}% ${type}`);
-      return;
-    }
-
-    const roundedPrice = Math.round(price / 100) * 100;
-    const newMargin = businessCalculations.calculateMargin(cost, roundedPrice);
-
-    setProduct((prev) => ({
-      ...prev,
-      sellingPrice: roundedPrice,
-      margin: newMargin,
-    }));
-
-    setCalculationType(type);
-    setTargetPercent(percent.toString());
-    setUseManualPrice(false);
+  // Update total cost untuk item biaya
+  const updateCostItem = (id: string, updates: Partial<CostItem>) => {
+    setCostItems((prev) =>
+      prev.map((item) => {
+        if (item.id === id) {
+          const updated = { ...item, ...updates };
+          // Hitung ulang totalCost jika unitCost atau quantity berubah
+          if (
+            updates.unitCost !== undefined ||
+            updates.quantity !== undefined
+          ) {
+            updated.totalCost = updated.unitCost * updated.quantity;
+          }
+          return updated;
+        }
+        return item;
+      }),
+    );
   };
 
   const handleNextStep = () => {
@@ -270,19 +231,29 @@ export default function AddProductScreen({ navigation }: any) {
     }
 
     if (step === 2) {
-      if (totalCostPerUnit <= 0) {
-        showSnackbar("Isi biaya produksi dulu");
+      if (productionUnitCount <= 0) {
+        showSnackbar("Isi jumlah unit yang akan dibuat");
         return;
       }
-      if (totalCostPerUnit < 100) {
-        showSnackbar("Biaya produksi minimal Rp 100");
+
+      // Cek apakah ada cost item yang belum diisi
+      const emptyCosts = costItems.filter(
+        (item) => item.unitCost <= 0 || !item.name.trim(),
+      );
+      if (emptyCosts.length > 0) {
+        showSnackbar("Isi semua biaya produksi terlebih dahulu");
+        return;
+      }
+
+      if (totalProductionCost <= 0) {
+        showSnackbar("Total biaya produksi harus lebih dari 0");
         return;
       }
     }
 
     if (step === 3) {
       const price = product.sellingPrice || 0;
-      const cost = totalCostPerUnit;
+      const cost = costPerUnit;
 
       if (price <= 0) {
         showSnackbar("Tentukan harga jual dulu");
@@ -290,10 +261,6 @@ export default function AddProductScreen({ navigation }: any) {
       }
       if (price <= cost) {
         showSnackbar("Harga jual harus lebih besar dari modal");
-        return;
-      }
-      if (price > cost * 100) {
-        showSnackbar("Harga jual terlalu tinggi (>100x modal)");
         return;
       }
     }
@@ -316,7 +283,7 @@ export default function AddProductScreen({ navigation }: any) {
       return;
     }
 
-    const cost = totalCostPerUnit;
+    const cost = costPerUnit;
     if (cost <= 0) {
       showSnackbar("Biaya produksi harus lebih dari 0");
       return;
@@ -333,7 +300,9 @@ export default function AddProductScreen({ navigation }: any) {
       return;
     }
 
-    if (currentMargin < 1) {
+    // Validasi margin minimal
+    const margin = businessCalculations.calculateMargin(cost, price);
+    if (margin < 1) {
       showSnackbar("Margin terlalu kecil (<1%), cek harga jual");
       return;
     }
@@ -347,7 +316,7 @@ export default function AddProductScreen({ navigation }: any) {
         category: product.category,
         costPerUnit: cost,
         sellingPrice: price,
-        margin: currentMargin,
+        margin: margin,
         targetSales: product.targetSales || 50,
         createdAt: new Date(),
         notes: product.notes?.trim() || "",
@@ -382,18 +351,20 @@ export default function AddProductScreen({ navigation }: any) {
       createdAt: new Date(),
       notes: "",
     });
+    setProductionUnitCount(10);
     setCostItems([
-      { id: generateId(), name: "Bahan Baku", cost: 0 },
-      { id: generateId(), name: "Packaging", cost: 0 },
-      { id: generateId(), name: "Tenaga Kerja", cost: 0 },
-      { id: generateId(), name: "Overhead", cost: 0 },
+      {
+        id: generateId(),
+        name: "Bahan Baku Utama",
+        unitCost: 0,
+        quantity: 1,
+        totalCost: 0,
+      },
     ]);
     setCalculationType("markup");
     setTargetPercent("50");
     setUseManualPrice(false);
     setManualPrice("");
-    setTotalUnit("1");
-    setBatchSize("");
   };
 
   const showSnackbar = (message: string) => {
@@ -401,40 +372,29 @@ export default function AddProductScreen({ navigation }: any) {
     setSnackbarVisible(true);
   };
 
-  const calculateBreakEven = (): number => {
-    const cost = totalCostPerUnit;
-    const price = product.sellingPrice || 0;
-    const profitPerUnitCalc = price - cost;
-
-    if (profitPerUnitCalc <= 0) return Infinity;
-
-    const monthlyFixedCost = cost * (product.targetSales || 50) * 0.3;
-    return Math.ceil(monthlyFixedCost / profitPerUnitCalc);
-  };
-
   // === RENDER FUNCTIONS ===
   const renderStep1 = () => (
     <Animated.View entering={SlideInRight.duration(400)} style={tw`px-5`}>
       {/* Title */}
-      <View style={tw`mb-10`}>
-        <Text style={tw`text-2xl font-bold text-dark-charcoal mb-1`}>
+      <View style={tw`mb-10 pt-2`}>
+        <Text style={tw`text-2xl font-bold text-neutral-800 mb-1`}>
           Detail Produk
         </Text>
-        <Text style={tw`text-gray-medium`}>Informasi dasar produk baru</Text>
+        <Text style={tw`text-neutral-500`}>Informasi dasar produk baru</Text>
       </View>
 
       {/* Product Name */}
       <View style={tw`mb-8`}>
         <View style={tw`flex-row items-center mb-3`}>
           <View
-            style={tw`w-6 h-6 rounded-full bg-rachel-purple/10 items-center justify-center mr-2`}
+            style={tw`w-6 h-6 rounded-full bg-primary-500/10 items-center justify-center mr-2`}
           >
-            <Text style={tw`text-rachel-purple font-bold text-sm`}>1</Text>
+            <Text style={tw`text-primary-500 font-bold text-sm`}>1</Text>
           </View>
-          <Text style={tw`text-dark-charcoal font-medium`}>Nama Produk</Text>
+          <Text style={tw`text-neutral-800 font-medium`}>Nama Produk</Text>
         </View>
         <View
-          style={tw`h-14 border border-gray-light rounded-2xl px-4 flex-row items-center`}
+          style={tw`h-14 border border-neutral-300 rounded-2xl px-4 flex-row items-center`}
         >
           <Icon name="tag-outline" size={20} color="#9CA3AF" style={tw`mr-3`} />
           <RNTextInput
@@ -442,11 +402,11 @@ export default function AddProductScreen({ navigation }: any) {
             onChangeText={(text) => setProduct({ ...product, name: text })}
             placeholder="Contoh: Brownies Coklat Keju"
             placeholderTextColor="#9CA3AF"
-            style={tw`flex-1 text-dark-charcoal text-base`}
+            style={tw`flex-1 text-neutral-800 text-base`}
             maxLength={100}
           />
         </View>
-        <Text style={tw`text-xs text-gray-medium mt-2`}>
+        <Text style={tw`text-xs text-neutral-500 mt-2`}>
           {product.name?.length || 0}/100 karakter
         </Text>
       </View>
@@ -455,104 +415,85 @@ export default function AddProductScreen({ navigation }: any) {
       <View style={tw`mb-8`}>
         <View style={tw`flex-row items-center mb-3`}>
           <View
-            style={tw`w-6 h-6 rounded-full bg-rachel-purple/10 items-center justify-center mr-2`}
+            style={tw`w-6 h-6 rounded-full bg-primary-500/10 items-center justify-center mr-2`}
           >
-            <Text style={tw`text-rachel-purple font-bold text-sm`}>2</Text>
+            <Text style={tw`text-primary-500 font-bold text-sm`}>2</Text>
           </View>
-          <Text style={tw`text-dark-charcoal font-medium`}>Kategori</Text>
+          <Text style={tw`text-neutral-800 font-medium`}>Kategori</Text>
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={tw`mb-4`}
-        >
-          <View style={tw`flex-row gap-2`}>
-            {categoryOptions.map((cat) => (
-              <TouchableOpacity
-                key={cat.value}
-                onPress={() => handleCategorySelect(cat.value)}
-                style={tw`items-center px-4 py-3 rounded-xl ${
-                  product.category === cat.value ||
-                  (cat.value === "custom" &&
-                    !categoryOptions.some((c) => c.value === product.category))
-                    ? "bg-rachel-purple"
-                    : "bg-gray-light"
-                }`}
-              >
-                <Icon
-                  name={cat.icon}
-                  size={20}
-                  color={
-                    product.category === cat.value ||
-                    (cat.value === "custom" &&
-                      !categoryOptions.some(
-                        (c) => c.value === product.category,
-                      ))
-                      ? "white"
-                      : "#6B7280"
-                  }
-                  style={tw`mb-2`}
-                />
-                <Text
-                  style={tw`text-xs font-medium ${
-                    product.category === cat.value ||
-                    (cat.value === "custom" &&
-                      !categoryOptions.some(
-                        (c) => c.value === product.category,
-                      ))
-                      ? "text-white"
-                      : "text-dark-gray"
-                  }`}
-                >
-                  {cat.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-        {product.category &&
-          !categoryOptions.some((c) => c.value === product.category) && (
-            <View
-              style={tw`h-14 border border-rachel-green rounded-2xl px-4 flex-row items-center`}
+
+        <View style={tw`flex-row flex-wrap gap-2 mb-4`}>
+          {[
+            { value: "food", label: "Makanan", icon: "food" },
+            { value: "drink", label: "Minuman", icon: "cup" },
+            { value: "dessert", label: "Dessert", icon: "cake" },
+            { value: "snack", label: "Snack", icon: "popcorn" },
+            { value: "bread", label: "Roti & Kue", icon: "bread-slice" },
+            { value: "coffee", label: "Kopi & Teh", icon: "coffee" },
+          ].map((cat) => (
+            <TouchableOpacity
+              key={cat.value}
+              onPress={() => setProduct({ ...product, category: cat.value })}
+              style={tw`flex-1 min-w-[30%] items-center py-3 rounded-xl ${
+                product.category === cat.value
+                  ? "bg-primary-500"
+                  : "bg-neutral-200"
+              }`}
             >
               <Icon
-                name="check-circle"
+                name={cat.icon}
                 size={20}
-                color="#4CD964"
-                style={tw`mr-3`}
+                color={product.category === cat.value ? "white" : "#6B7280"}
+                style={tw`mb-2`}
               />
-              <Text style={tw`text-rachel-green font-medium`}>
-                {product.category}
+              <Text
+                style={tw`text-xs font-medium ${
+                  product.category === cat.value
+                    ? "text-white"
+                    : "text-neutral-700"
+                }`}
+              >
+                {cat.label}
               </Text>
-            </View>
-          )}
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Custom Category */}
+        <TouchableOpacity
+          onPress={() => setShowCategoryModal(true)}
+          style={tw`h-12 border border-neutral-300 rounded-xl flex-row items-center justify-center`}
+        >
+          <Icon name="plus" size={20} color="#9CA3AF" />
+          <Text style={tw`ml-2 text-neutral-700`}>Tambah Kategori Lain</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Notes */}
       <View style={tw`mb-8`}>
         <View style={tw`flex-row items-center mb-3`}>
           <View
-            style={tw`w-6 h-6 rounded-full bg-rachel-purple/10 items-center justify-center mr-2`}
+            style={tw`w-6 h-6 rounded-full bg-primary-500/10 items-center justify-center mr-2`}
           >
-            <Text style={tw`text-rachel-purple font-bold text-sm`}>3</Text>
+            <Text style={tw`text-primary-500 font-bold text-sm`}>3</Text>
           </View>
-          <Text style={tw`text-dark-charcoal font-medium`}>
+          <Text style={tw`text-neutral-800 font-medium`}>
             Catatan (Opsional)
           </Text>
         </View>
-        <View style={tw`h-32 border border-gray-light rounded-2xl px-4 py-3`}>
+        <View style={tw`h-32 border border-neutral-300 rounded-2xl px-4 py-3`}>
           <RNTextInput
             value={product.notes || ""}
             onChangeText={(text) => setProduct({ ...product, notes: text })}
             placeholder="Deskripsi atau catatan khusus..."
             placeholderTextColor="#9CA3AF"
-            style={tw`text-dark-charcoal text-base`}
+            style={tw`text-neutral-800 text-base`}
             multiline
             textAlignVertical="top"
             maxLength={500}
           />
         </View>
-        <Text style={tw`text-xs text-gray-medium mt-2`}>
+        <Text style={tw`text-xs text-neutral-500 mt-2`}>
           {product.notes?.length || 0}/500 karakter
         </Text>
       </View>
@@ -560,47 +501,52 @@ export default function AddProductScreen({ navigation }: any) {
   );
 
   const renderStep2 = () => {
-    const jumlahUnit = parseInt(totalUnit) || 1;
-
     return (
       <Animated.View entering={SlideInRight.duration(400)} style={tw`px-5`}>
         {/* Title */}
         <View style={tw`mb-10`}>
-          <Text style={tw`text-2xl font-bold text-dark-charcoal mb-1`}>
-            Biaya Produksi
+          <Text style={tw`text-2xl font-bold text-neutral-800 mb-1`}>
+            Rencana Produksi
           </Text>
-          <Text style={tw`text-gray-medium`}>Hitung semua biaya per unit</Text>
+          <Text style={tw`text-neutral-500`}>
+            Hitung biaya untuk membuat produk
+          </Text>
         </View>
 
-        {/* Jumlah Unit yang akan Diproduksi */}
-        <View style={tw`mb-6`}>
+        {/* Bagian 1: Jumlah Unit yang Akan Dibuat */}
+        <View style={tw`mb-8`}>
           <View style={tw`flex-row items-center mb-3`}>
             <View
-              style={tw`w-6 h-6 rounded-full bg-blue-500/10 items-center justify-center mr-2`}
+              style={tw`w-6 h-6 rounded-full bg-info-500/10 items-center justify-center mr-2`}
             >
-              <Icon name="cube-outline" size={16} color="#3B82F6" />
+              <Icon name="package-variant" size={16} color="#3B82F6" />
             </View>
-            <Text style={tw`text-dark-charcoal font-medium`}>
-              Jumlah Unit yang Akan Diproduksi
+            <Text style={tw`text-neutral-800 font-medium`}>
+              Jumlah Unit yang Akan Dibuat
             </Text>
           </View>
 
-          <View style={tw`flex-row gap-3 mb-4`}>
-            {[1, 10, 50, 100].map((unit) => (
+          <Text style={tw`text-neutral-600 mb-4`}>
+            Berapa unit yang akan Anda buat sekaligus?
+          </Text>
+
+          {/* Quick Unit Buttons */}
+          <View style={tw`flex-row gap-2 mb-4`}>
+            {[5, 10, 20, 50].map((unit) => (
               <TouchableOpacity
                 key={unit}
-                onPress={() => setTotalUnit(unit.toString())}
+                onPress={() => setProductionUnitCount(unit)}
                 style={tw`flex-1 py-3 rounded-xl items-center ${
-                  totalUnit === unit.toString()
-                    ? "bg-blue-500"
-                    : "bg-gray-light"
+                  productionUnitCount === unit
+                    ? "bg-info-500"
+                    : "bg-neutral-200"
                 }`}
               >
                 <Text
                   style={tw`font-medium ${
-                    totalUnit === unit.toString()
+                    productionUnitCount === unit
                       ? "text-white"
-                      : "text-dark-charcoal"
+                      : "text-neutral-800"
                   }`}
                 >
                   {unit} unit
@@ -609,8 +555,9 @@ export default function AddProductScreen({ navigation }: any) {
             ))}
           </View>
 
+          {/* Custom Unit Input */}
           <View
-            style={tw`h-12 border border-gray-light rounded-xl px-4 flex-row items-center`}
+            style={tw`h-14 border border-neutral-300 rounded-xl px-4 flex-row items-center mb-4`}
           >
             <Icon
               name="calculator"
@@ -619,235 +566,338 @@ export default function AddProductScreen({ navigation }: any) {
               style={tw`mr-3`}
             />
             <RNTextInput
-              value={totalUnit}
+              value={productionUnitCount.toString()}
               onChangeText={(text) => {
                 const cleaned = text.replace(/[^0-9]/g, "");
-                setTotalUnit(cleaned || "1");
+                const unitCount = parseInt(cleaned) || 0;
+                setProductionUnitCount(Math.min(unitCount, 9999));
               }}
-              placeholder="Jumlah unit"
+              placeholder="Jumlah unit yang dibuat"
               placeholderTextColor="#9CA3AF"
               keyboardType="numeric"
-              style={tw`flex-1 text-dark-charcoal text-base`}
+              style={tw`flex-1 text-neutral-800 text-base`}
             />
-            <Text style={tw`text-gray-medium ml-2`}>unit</Text>
+            <Text style={tw`text-neutral-500 ml-2`}>unit</Text>
           </View>
-        </View>
 
-        {/* Batch Size (Optional) */}
-        <View style={tw`mb-6`}>
-          <Text style={tw`text-dark-charcoal font-medium mb-2`}>
-            Ukuran Batch (Opsional)
-          </Text>
-          <View
-            style={tw`h-12 border border-gray-light rounded-xl px-4 flex-row items-center`}
-          >
-            <Icon
-              name="package-variant"
-              size={20}
-              color="#9CA3AF"
-              style={tw`mr-3`}
-            />
-            <RNTextInput
-              value={batchSize}
-              onChangeText={setBatchSize}
-              placeholder="Contoh: 1 batch = 12 unit"
-              placeholderTextColor="#9CA3AF"
-              style={tw`flex-1 text-dark-charcoal text-base`}
-            />
-          </View>
-        </View>
-
-        {/* Cost Items */}
-        <View style={tw`mb-8`}>
-          <View style={tw`flex-row items-center justify-between mb-4`}>
-            <Text style={tw`text-dark-charcoal font-medium`}>
-              Rincian Biaya per Unit
+          {/* Info */}
+          <View style={tw`bg-info-50 rounded-xl p-4`}>
+            <Text style={tw`text-info-800 font-medium mb-2`}>
+              📝 Perhitungan:
             </Text>
-            <TouchableOpacity onPress={() => setShowTotalModal(true)}>
-              <Text style={tw`text-blue-500 text-sm font-medium`}>
-                Lihat Total Modal
-              </Text>
-            </TouchableOpacity>
+            <Text style={tw`text-neutral-700`}>
+              Anda akan membuat{" "}
+              <Text style={tw`font-bold`}>{productionUnitCount} unit</Text>{" "}
+              sekaligus. Biaya bahan di bawah ini adalah total untuk membuat{" "}
+              {productionUnitCount} unit.
+            </Text>
+          </View>
+        </View>
+
+        {/* Bagian 2: Biaya Produksi */}
+        <View style={tw`mb-8`}>
+          <View style={tw`flex-row items-center mb-3`}>
+            <View
+              style={tw`w-6 h-6 rounded-full bg-primary-500/10 items-center justify-center mr-2`}
+            >
+              <Icon name="cash" size={16} color="#EC4899" />
+            </View>
+            <Text style={tw`text-neutral-800 font-medium`}>
+              Biaya Bahan Baku
+            </Text>
           </View>
 
-          <View style={tw`gap-3`}>
+          <Text style={tw`text-neutral-600 mb-4`}>
+            Masukkan semua bahan yang dibutuhkan untuk membuat{" "}
+            {productionUnitCount} unit:
+          </Text>
+
+          {/* Cost Items */}
+          <View style={tw`gap-3 mb-4`}>
             {costItems.map((item, index) => (
-              <View key={item.id} style={tw`flex-row items-center gap-3`}>
-                <View
-                  style={tw`w-8 h-8 rounded-full bg-gray-light items-center justify-center`}
-                >
-                  <Text style={tw`font-bold text-dark-charcoal`}>
-                    {index + 1}
+              <View
+                key={item.id}
+                style={tw`bg-white border border-neutral-300 rounded-xl p-4`}
+              >
+                {/* Item Header */}
+                <View style={tw`flex-row justify-between items-center mb-3`}>
+                  <Text style={tw`text-neutral-800 font-medium`}>
+                    Item {index + 1}: {item.name || "Belum diisi"}
                   </Text>
-                </View>
-                <RNTextInput
-                  value={item.name}
-                  onChangeText={(text) =>
-                    setCostItems(
-                      costItems.map((i) =>
-                        i.id === item.id ? { ...i, name: text } : i,
-                      ),
-                    )
-                  }
-                  placeholder="Jenis biaya"
-                  placeholderTextColor="#9CA3AF"
-                  style={tw`flex-1 h-12 border border-gray-light rounded-xl px-4 text-dark-charcoal`}
-                  maxLength={50}
-                />
-                <View
-                  style={tw`w-32 h-12 border border-gray-light rounded-xl px-4 flex-row items-center`}
-                >
-                  <Text style={tw`text-gray-medium mr-1`}>Rp</Text>
-                  <RNTextInput
-                    value={item.cost === 0 ? "" : formatCurrency(item.cost)}
-                    onChangeText={(text) => {
-                      const cleaned = text.replace(/[^0-9]/g, "");
-                      const cost = parseFloat(cleaned) || 0;
-                      setCostItems(
-                        costItems.map((i) =>
-                          i.id === item.id ? { ...i, cost } : i,
-                        ),
-                      );
-                    }}
-                    placeholder="0"
-                    placeholderTextColor="#9CA3AF"
-                    keyboardType="numeric"
-                    style={tw`flex-1 text-dark-charcoal text-right`}
-                  />
+                  {costItems.length > 1 && (
+                    <TouchableOpacity
+                      onPress={() =>
+                        setCostItems((prev) =>
+                          prev.filter((i) => i.id !== item.id),
+                        )
+                      }
+                      style={tw`w-8 h-8 rounded-full bg-danger-500/10 items-center justify-center`}
+                    >
+                      <Icon
+                        name="trash-can-outline"
+                        size={16}
+                        color="#EF4444"
+                      />
+                    </TouchableOpacity>
+                  )}
                 </View>
 
-                {costItems.length > 1 && (
-                  <TouchableOpacity
-                    onPress={() =>
-                      setCostItems(costItems.filter((i) => i.id !== item.id))
-                    }
-                    style={tw`w-8 h-8 rounded-full bg-red-500/10 items-center justify-center`}
-                  >
-                    <Icon name="close" size={16} color="#EF4444" />
-                  </TouchableOpacity>
-                )}
+                {/* Input Fields */}
+                <View style={tw`gap-3`}>
+                  {/* Nama Item */}
+                  <View>
+                    <Text style={tw`text-neutral-600 text-sm mb-1`}>
+                      Nama Bahan
+                    </Text>
+                    <RNTextInput
+                      value={item.name}
+                      onChangeText={(text) =>
+                        updateCostItem(item.id, { name: text })
+                      }
+                      placeholder="Contoh: Tepung Terigu"
+                      placeholderTextColor="#9CA3AF"
+                      style={tw`h-12 border border-neutral-300 rounded-lg px-4 text-neutral-800`}
+                    />
+                  </View>
+
+                  <View style={tw`flex-row gap-3`}>
+                    {/* Biaya per Item */}
+                    <View style={tw`flex-1`}>
+                      <Text style={tw`text-neutral-600 text-sm mb-1`}>
+                        Harga Bahan
+                      </Text>
+                      <View
+                        style={tw`h-12 border border-neutral-300 rounded-lg px-4 flex-row items-center`}
+                      >
+                        <Text style={tw`text-neutral-500 mr-1`}>Rp</Text>
+                        <RNTextInput
+                          value={
+                            item.unitCost === 0
+                              ? ""
+                              : formatCurrency(item.unitCost)
+                          }
+                          onChangeText={(text) => {
+                            const cleaned = text.replace(/[^0-9]/g, "");
+                            updateCostItem(item.id, {
+                              unitCost: parseFloat(cleaned) || 0,
+                            });
+                          }}
+                          placeholder="0"
+                          placeholderTextColor="#9CA3AF"
+                          keyboardType="numeric"
+                          style={tw`flex-1 text-neutral-800 text-right`}
+                        />
+                      </View>
+                    </View>
+
+                    {/* Quantity */}
+                    <View style={tw`flex-1`}>
+                      <Text style={tw`text-neutral-600 text-sm mb-1`}>
+                        Jumlah
+                      </Text>
+                      <View
+                        style={tw`h-12 border border-neutral-300 rounded-lg px-4 flex-row items-center`}
+                      >
+                        <RNTextInput
+                          value={item.quantity.toString()}
+                          onChangeText={(text) => {
+                            const cleaned = text.replace(/[^0-9]/g, "");
+                            updateCostItem(item.id, {
+                              quantity: parseFloat(cleaned) || 1,
+                            });
+                          }}
+                          placeholder="1"
+                          placeholderTextColor="#9CA3AF"
+                          keyboardType="numeric"
+                          style={tw`flex-1 text-neutral-800 text-center`}
+                        />
+                        <Text style={tw`text-neutral-500 ml-1`}>pcs</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Total Cost untuk Item Ini */}
+                  <View style={tw`bg-neutral-100 rounded-lg p-3`}>
+                    <View style={tw`flex-row justify-between`}>
+                      <Text style={tw`text-neutral-700`}>
+                        Total untuk item ini:
+                      </Text>
+                      <Text style={tw`font-bold text-neutral-800`}>
+                        Rp {formatCurrency(item.totalCost)}
+                      </Text>
+                    </View>
+                    <Text style={tw`text-xs text-neutral-500 mt-1`}>
+                      Rp {formatCurrency(item.unitCost)} × {item.quantity} pcs
+                    </Text>
+                  </View>
+                </View>
               </View>
             ))}
           </View>
 
+          {/* Add More Cost Item */}
           <TouchableOpacity
             onPress={() =>
-              setCostItems([
-                ...costItems,
-                { id: generateId(), name: "Biaya Lain", cost: 0 },
+              setCostItems((prev) => [
+                ...prev,
+                {
+                  id: generateId(),
+                  name: "",
+                  unitCost: 0,
+                  quantity: 1,
+                  totalCost: 0,
+                },
               ])
             }
-            style={tw`mt-4 h-12 border border-dashed border-rachel-purple rounded-xl flex-row items-center justify-center`}
+            style={tw`h-12 border border-dashed border-primary-500 rounded-xl flex-row items-center justify-center mb-6`}
           >
-            <Icon name="plus" size={20} color="#7B61FF" />
-            <Text style={tw`ml-2 text-rachel-purple font-medium`}>
-              Tambah Biaya Lain
+            <Icon name="plus" size={20} color="#EC4899" />
+            <Text style={tw`ml-2 text-primary-500 font-medium`}>
+              Tambah Bahan Lain
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* PERHITUNGAN MODAL */}
-        <View style={tw`mt-8`}>
-          {/* Modal per Unit */}
-          <View style={tw`mb-6`}>
-            <View style={tw`flex-row items-center justify-between mb-2`}>
-              <Text style={tw`text-gray-medium`}>Modal per Unit</Text>
-              <Icon name="cube-outline" size={20} color="#7B61FF" />
+        {/* Bagian 3: Ringkasan Perhitungan */}
+        <View style={tw`mb-8`}>
+          <View style={tw`flex-row items-center mb-3`}>
+            <View
+              style={tw`w-6 h-6 rounded-full bg-success-500/10 items-center justify-center mr-2`}
+            >
+              <Icon name="calculator" size={16} color="#22C55E" />
             </View>
-            <Text style={tw`text-2xl font-bold text-rachel-purple`}>
-              Rp {formatCurrency(totalCostPerUnit)}
-            </Text>
-            <Text style={tw`text-sm text-gray-medium mt-1`}>
-              Rata-rata: Rp{" "}
-              {formatCurrency(totalCostPerUnit / Math.max(1, costItems.length))}{" "}
-              per item biaya
+            <Text style={tw`text-neutral-800 font-medium`}>
+              Ringkasan Biaya Produksi
             </Text>
           </View>
 
-          {/* Total Modal untuk Semua Unit */}
-          <View style={tw`mb-6`}>
-            <View style={tw`flex-row items-center justify-between mb-2`}>
-              <Text style={tw`text-gray-medium`}>
-                Total Modal ({jumlahUnit} unit)
+          <View style={tw`bg-white border border-neutral-300 rounded-xl p-5`}>
+            {/* Total Biaya untuk Semua Unit */}
+            <View style={tw`mb-4`}>
+              <Text style={tw`text-neutral-600 mb-3`}>
+                Total Biaya untuk {productionUnitCount} unit:
               </Text>
-              <Icon name="calculator" size={20} color="#3B82F6" />
-            </View>
-            <Text style={tw`text-3xl font-bold text-blue-600`}>
-              Rp {formatCurrency(totalModalKeseluruhan)}
-            </Text>
-            <View style={tw`h-1 bg-blue-500/20 rounded-full mt-3`} />
-
-            {/* Rincian perhitungan */}
-            <View style={tw`mt-4 bg-blue-50 rounded-xl p-4`}>
-              <View style={tw`flex-row justify-between mb-2`}>
-                <Text style={tw`text-sm text-gray-700`}>Modal per unit:</Text>
-                <Text style={tw`text-sm font-medium`}>
-                  Rp {formatCurrency(totalCostPerUnit)}
-                </Text>
+              <View style={tw`gap-2`}>
+                {costItems.map((item, index) => (
+                  <View key={item.id} style={tw`flex-row justify-between`}>
+                    <Text style={tw`text-neutral-700`}>
+                      {index + 1}. {item.name || "Belum diisi"}
+                    </Text>
+                    <Text style={tw`text-neutral-800`}>
+                      Rp {formatCurrency(item.totalCost)}
+                    </Text>
+                  </View>
+                ))}
               </View>
-              <View style={tw`flex-row justify-between mb-2`}>
-                <Text style={tw`text-sm text-gray-700`}>Jumlah unit:</Text>
-                <Text style={tw`text-sm font-medium`}>{jumlahUnit} unit</Text>
-              </View>
+              <View style={tw`h-px bg-neutral-300 my-3`} />
               <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-sm text-gray-700`}>Total modal:</Text>
-                <Text style={tw`text-sm font-bold text-blue-600`}>
-                  Rp {formatCurrency(totalModalKeseluruhan)}
+                <Text style={tw`font-bold text-neutral-800`}>Total Biaya:</Text>
+                <Text style={tw`font-bold text-primary-600 text-lg`}>
+                  Rp {formatCurrency(totalProductionCost)}
                 </Text>
               </View>
             </View>
-          </View>
 
-          {/* Batch Calculation (if batchSize exists) */}
-          {batchSize && (
-            <View style={tw`mb-6 bg-green-50 rounded-xl p-4`}>
-              <View style={tw`flex-row items-center mb-2`}>
-                <Icon name="package-variant" size={18} color="#10B981" />
-                <Text style={tw`ml-2 font-medium text-green-800`}>
-                  Perhitungan per Batch
+            {/* Biaya per Unit */}
+            <View style={tw`mb-4`}>
+              <Text style={tw`text-neutral-600 mb-2`}>Biaya per Unit:</Text>
+              <View style={tw`bg-info-50 rounded-lg p-4`}>
+                <View style={tw`flex-row justify-between mb-2`}>
+                  <Text style={tw`text-neutral-700`}>Total biaya:</Text>
+                  <Text style={tw`text-neutral-800`}>
+                    Rp {formatCurrency(totalProductionCost)}
+                  </Text>
+                </View>
+                <View style={tw`flex-row justify-between mb-2`}>
+                  <Text style={tw`text-neutral-700`}>÷ Jumlah unit:</Text>
+                  <Text style={tw`text-neutral-800`}>
+                    {productionUnitCount} unit
+                  </Text>
+                </View>
+                <View style={tw`h-px bg-neutral-300 my-2`} />
+                <View style={tw`flex-row justify-between`}>
+                  <Text style={tw`font-bold text-info-700`}>
+                    Biaya per Unit:
+                  </Text>
+                  <Text style={tw`font-bold text-info-600 text-xl`}>
+                    Rp {formatCurrency(costPerUnit)}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Total Modal yang Dibutuhkan */}
+            <View style={tw`mb-4`}>
+              <Text style={tw`text-neutral-600 mb-2`}>
+                Modal yang Dibutuhkan:
+              </Text>
+              <View style={tw`bg-warning-50 rounded-lg p-4`}>
+                <Text style={tw`text-warning-800 font-medium mb-2`}>
+                  Untuk membuat {productionUnitCount} unit:
+                </Text>
+                <Text style={tw`text-neutral-700 text-lg`}>
+                  Rp {formatCurrency(totalProductionCost)}
                 </Text>
               </View>
-              <Text style={tw`text-sm text-gray-700`}>
-                {batchSize} × Rp {formatCurrency(totalCostPerUnit)} = Rp{" "}
-                {formatCurrency(totalModalKeseluruhan)}
+            </View>
+
+            {/* Tips */}
+            <View style={tw`mt-4 bg-warning-50 rounded-lg p-3`}>
+              <Text style={tw`text-warning-800 font-medium mb-1`}>
+                💡 Tips:
+              </Text>
+              <Text style={tw`text-neutral-700 text-sm`}>
+                • Pastikan semua biaya sudah termasuk (bahan, packaging, tenaga
+                kerja) • Jangan lupa biaya tak terduga (±10% dari total biaya) •
+                Simpan perhitungan ini untuk referensi
               </Text>
             </View>
-          )}
+          </View>
+        </View>
+
+        {/* Next Step Info */}
+        <View style={tw`bg-primary-50 rounded-xl p-4`}>
+          <Text style={tw`text-primary-800 font-medium mb-1`}>
+            Selanjutnya: Menentukan Harga Jual
+          </Text>
+          <Text style={tw`text-neutral-700 text-sm`}>
+            Berdasarkan biaya Rp {formatCurrency(costPerUnit)} per unit, kita
+            akan menentukan harga jual yang optimal.
+          </Text>
         </View>
       </Animated.View>
     );
   };
 
   const renderStep3 = () => {
-    const sellingPrice = product.sellingPrice || 0;
-    const jumlahUnit = parseInt(totalUnit) || 1;
-
     return (
       <Animated.View entering={SlideInRight.duration(400)} style={tw`px-5`}>
         {/* Title */}
         <View style={tw`mb-10`}>
-          <Text style={tw`text-2xl font-bold text-dark-charcoal mb-1`}>
+          <Text style={tw`text-2xl font-bold text-neutral-800 mb-1`}>
             Harga Jual
           </Text>
-          <Text style={tw`text-gray-medium`}>Tentukan harga yang optimal</Text>
+          <Text style={tw`text-neutral-500`}>
+            Tentukan harga jual berdasarkan biaya produksi
+          </Text>
         </View>
 
-        {/* Modal Summary */}
+        {/* Biaya Produksi Summary */}
         <View style={tw`mb-8`}>
-          <Text style={tw`text-gray-medium mb-2`}>Modal per Unit</Text>
-          <Text style={tw`text-2xl font-bold text-dark-charcoal`}>
-            Rp {formatCurrency(totalCostPerUnit)}
+          <Text style={tw`text-neutral-600 mb-2`}>Biaya Produksi Anda:</Text>
+          <Text style={tw`text-2xl font-bold text-neutral-800`}>
+            Rp {formatCurrency(costPerUnit)} per unit
           </Text>
-          <Text style={tw`text-sm text-gray-medium mt-1`}>
-            Total untuk {jumlahUnit} unit: Rp{" "}
-            {formatCurrency(totalModalKeseluruhan)}
+          <Text style={tw`text-neutral-500 text-sm mt-1`}>
+            Total untuk {productionUnitCount} unit: Rp{" "}
+            {formatCurrency(totalProductionCost)}
           </Text>
-          <View style={tw`h-1 bg-gray-light rounded-full mt-3`} />
+          <View style={tw`h-1 bg-neutral-300 rounded-full mt-3`} />
         </View>
 
-        {/* Calculation Mode */}
+        {/* Cara Hitung Untung */}
         <View style={tw`mb-8`}>
-          <Text style={tw`text-dark-charcoal font-medium mb-4`}>
+          <Text style={tw`text-neutral-800 font-medium mb-4`}>
             Cara Hitung Untung
           </Text>
 
@@ -859,8 +909,8 @@ export default function AddProductScreen({ navigation }: any) {
               }}
               style={tw`flex-1 items-center py-4 rounded-2xl ${
                 calculationType === "markup" && !useManualPrice
-                  ? "bg-rachel-purple"
-                  : "bg-gray-light"
+                  ? "bg-primary-500"
+                  : "bg-neutral-200"
               }`}
             >
               <Icon
@@ -876,7 +926,7 @@ export default function AddProductScreen({ navigation }: any) {
                 style={tw`mt-2 font-medium ${
                   calculationType === "markup" && !useManualPrice
                     ? "text-white"
-                    : "text-dark-gray"
+                    : "text-neutral-700"
                 }`}
               >
                 Dari Modal
@@ -885,7 +935,7 @@ export default function AddProductScreen({ navigation }: any) {
                 style={tw`text-xs mt-1 ${
                   calculationType === "markup" && !useManualPrice
                     ? "text-white/80"
-                    : "text-gray-medium"
+                    : "text-neutral-500"
                 }`}
               >
                 Untung X% dari modal
@@ -899,8 +949,8 @@ export default function AddProductScreen({ navigation }: any) {
               }}
               style={tw`flex-1 items-center py-4 rounded-2xl ${
                 calculationType === "margin" && !useManualPrice
-                  ? "bg-rachel-purple"
-                  : "bg-gray-light"
+                  ? "bg-primary-500"
+                  : "bg-neutral-200"
               }`}
             >
               <Icon
@@ -916,7 +966,7 @@ export default function AddProductScreen({ navigation }: any) {
                 style={tw`mt-2 font-medium ${
                   calculationType === "margin" && !useManualPrice
                     ? "text-white"
-                    : "text-dark-gray"
+                    : "text-neutral-700"
                 }`}
               >
                 Dari Harga
@@ -925,7 +975,7 @@ export default function AddProductScreen({ navigation }: any) {
                 style={tw`text-xs mt-1 ${
                   calculationType === "margin" && !useManualPrice
                     ? "text-white/80"
-                    : "text-gray-medium"
+                    : "text-neutral-500"
                 }`}
               >
                 Untung X% dari harga
@@ -933,88 +983,14 @@ export default function AddProductScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
 
-          {/* Manual Price Toggle */}
-          <TouchableOpacity
-            onPress={() => {
-              setUseManualPrice(!useManualPrice);
-              if (!useManualPrice) {
-                setManualPrice(sellingPrice.toString());
-              }
-            }}
-            style={tw`h-12 border border-gray-light rounded-xl flex-row items-center justify-center mb-6`}
-          >
-            <Icon
-              name={useManualPrice ? "check-circle" : "circle-outline"}
-              size={20}
-              color={useManualPrice ? "#7B61FF" : "#9CA3AF"}
-            />
-            <Text style={tw`ml-2 text-dark-charcoal font-medium`}>
-              Input harga manual
-            </Text>
-          </TouchableOpacity>
-
-          {/* Manual Price Input */}
-          {useManualPrice && (
-            <View style={tw`mb-6`}>
-              <Text style={tw`text-dark-charcoal font-medium mb-3`}>
-                Harga Manual
-              </Text>
-              <View
-                style={tw`h-14 border border-gray-light rounded-2xl px-4 flex-row items-center`}
-              >
-                <Text style={tw`text-gray-medium mr-2`}>Rp</Text>
-                <RNTextInput
-                  value={manualPrice}
-                  onChangeText={(text) => {
-                    const cleaned = text.replace(/[^0-9]/g, "");
-                    setManualPrice(cleaned);
-                  }}
-                  keyboardType="numeric"
-                  placeholder="15000"
-                  placeholderTextColor="#9CA3AF"
-                  style={tw`flex-1 text-dark-charcoal text-lg`}
-                />
-              </View>
-
-              {manualPrice && totalCostPerUnit > 0 && (
-                <View style={tw`mt-4 bg-blue-50 rounded-xl p-3`}>
-                  <View style={tw`flex-row justify-between`}>
-                    <Text style={tw`text-sm text-gray-medium`}>Markup:</Text>
-                    <Text style={tw`text-sm font-medium text-blue-600`}>
-                      {businessCalculations
-                        .calculateMarkup(
-                          totalCostPerUnit,
-                          parseCurrency(manualPrice),
-                        )
-                        .toFixed(1)}
-                      %
-                    </Text>
-                  </View>
-                  <View style={tw`flex-row justify-between mt-1`}>
-                    <Text style={tw`text-sm text-gray-medium`}>Margin:</Text>
-                    <Text style={tw`text-sm font-medium text-blue-600`}>
-                      {businessCalculations
-                        .calculateMargin(
-                          totalCostPerUnit,
-                          parseCurrency(manualPrice),
-                        )
-                        .toFixed(1)}
-                      %
-                    </Text>
-                  </View>
-                </View>
-              )}
-            </View>
-          )}
-
           {/* Slider for Auto Calculation */}
           {!useManualPrice && (
             <View style={tw`mb-6`}>
               <View style={tw`flex-row justify-between items-center mb-4`}>
-                <Text style={tw`text-dark-charcoal font-medium`}>
+                <Text style={tw`text-neutral-800 font-medium`}>
                   Target {calculationType === "markup" ? "Markup" : "Margin"}
                 </Text>
-                <Text style={tw`text-rachel-purple font-bold text-lg`}>
+                <Text style={tw`text-primary-500 font-bold text-lg`}>
                   {targetPercent}%
                 </Text>
               </View>
@@ -1027,121 +1003,176 @@ export default function AddProductScreen({ navigation }: any) {
                 minimumValue={calculationType === "margin" ? 10 : 20}
                 maximumValue={calculationType === "margin" ? 95 : 300}
                 step={5}
-                minimumTrackTintColor="#7B61FF"
+                minimumTrackTintColor="#EC4899"
                 maximumTrackTintColor="#E5E7EB"
-                thumbTintColor="#7B61FF"
+                thumbTintColor="#EC4899"
                 containerStyle={tw`h-10`}
               />
 
               <View style={tw`flex-row justify-between mt-2`}>
-                <Text style={tw`text-xs text-gray-medium`}>
+                <Text style={tw`text-xs text-neutral-500`}>
                   {calculationType === "margin" ? "10%" : "20%"}
                 </Text>
-                <Text style={tw`text-xs text-gray-medium`}>
+                <Text style={tw`text-xs text-neutral-500`}>
                   {calculationType === "margin"
                     ? "Standar 30-50%"
                     : "Standar 50-100%"}
                 </Text>
-                <Text style={tw`text-xs text-gray-medium`}>
+                <Text style={tw`text-xs text-neutral-500`}>
                   {calculationType === "margin" ? "95%" : "300%"}
                 </Text>
               </View>
+            </View>
+          )}
+
+          {/* Manual Price Toggle */}
+          <TouchableOpacity
+            onPress={() => {
+              setUseManualPrice(!useManualPrice);
+              if (!useManualPrice) {
+                setManualPrice(sellingPrice.toString());
+              }
+            }}
+            style={tw`h-12 border border-neutral-300 rounded-xl flex-row items-center justify-center mb-6`}
+          >
+            <Icon
+              name={useManualPrice ? "check-circle" : "circle-outline"}
+              size={20}
+              color={useManualPrice ? "#EC4899" : "#9CA3AF"}
+            />
+            <Text style={tw`ml-2 text-neutral-800 font-medium`}>
+              Input harga manual
+            </Text>
+          </TouchableOpacity>
+
+          {/* Manual Price Input */}
+          {useManualPrice && (
+            <View style={tw`mb-6`}>
+              <Text style={tw`text-neutral-800 font-medium mb-3`}>
+                Harga Manual
+              </Text>
+              <View
+                style={tw`h-14 border border-neutral-300 rounded-2xl px-4 flex-row items-center`}
+              >
+                <Text style={tw`text-neutral-500 mr-2`}>Rp</Text>
+                <RNTextInput
+                  value={manualPrice}
+                  onChangeText={(text) => {
+                    const cleaned = text.replace(/[^0-9]/g, "");
+                    setManualPrice(cleaned);
+                  }}
+                  keyboardType="numeric"
+                  placeholder="15000"
+                  placeholderTextColor="#9CA3AF"
+                  style={tw`flex-1 text-neutral-800 text-lg`}
+                />
+              </View>
+
+              {manualPrice && costPerUnit > 0 && (
+                <View style={tw`mt-4 bg-info-50 rounded-xl p-3`}>
+                  <View style={tw`flex-row justify-between`}>
+                    <Text style={tw`text-sm text-neutral-600`}>Markup:</Text>
+                    <Text style={tw`text-sm font-medium text-info-600`}>
+                      {businessCalculations
+                        .calculateMarkup(
+                          costPerUnit,
+                          parseCurrency(manualPrice),
+                        )
+                        .toFixed(1)}
+                      %
+                    </Text>
+                  </View>
+                  <View style={tw`flex-row justify-between mt-1`}>
+                    <Text style={tw`text-sm text-neutral-600`}>Margin:</Text>
+                    <Text style={tw`text-sm font-medium text-info-600`}>
+                      {businessCalculations
+                        .calculateMargin(
+                          costPerUnit,
+                          parseCurrency(manualPrice),
+                        )
+                        .toFixed(1)}
+                      %
+                    </Text>
+                  </View>
+                </View>
+              )}
             </View>
           )}
         </View>
 
         {/* Calculated Price */}
         <View style={tw`mb-8`}>
-          <Text style={tw`text-gray-medium mb-2`}>Harga Jual per Unit</Text>
-          <Text style={tw`text-4xl font-bold text-rachel-purple`}>
+          <Text style={tw`text-neutral-600 mb-2`}>Harga Jual per Unit</Text>
+          <Text style={tw`text-4xl font-bold text-primary-500`}>
             Rp {formatCurrency(sellingPrice)}
           </Text>
 
-          {/* Perhitungan untuk semua unit */}
-          {totalCostPerUnit > 0 && sellingPrice > 0 && (
-            <View style={tw`mt-4 bg-rachel-purple/5 rounded-xl p-4`}>
-              <Text style={tw`text-dark-charcoal font-medium mb-3`}>
-                Perhitungan untuk {jumlahUnit} unit:
-              </Text>
+          {/* Profit Breakdown */}
+          <View
+            style={tw`mt-4 bg-white border border-neutral-300 rounded-xl p-4`}
+          >
+            <Text style={tw`text-neutral-800 font-medium mb-3`}>
+              Analisis Profit
+            </Text>
 
-              <View style={tw`gap-2`}>
-                <View style={tw`flex-row justify-between`}>
-                  <Text style={tw`text-sm text-gray-700`}>Total Modal:</Text>
-                  <Text style={tw`text-sm font-medium`}>
-                    Rp {formatCurrency(totalModalKeseluruhan)}
-                  </Text>
-                </View>
+            <View style={tw`gap-2`}>
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>Modal per unit:</Text>
+                <Text style={tw`text-neutral-800`}>
+                  Rp {formatCurrency(costPerUnit)}
+                </Text>
+              </View>
 
-                <View style={tw`flex-row justify-between`}>
-                  <Text style={tw`text-sm text-gray-700`}>
-                    Total Pendapatan:
-                  </Text>
-                  <Text style={tw`text-sm font-medium text-green-600`}>
-                    Rp {formatCurrency(sellingPrice * jumlahUnit)}
-                  </Text>
-                </View>
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>Harga jual:</Text>
+                <Text style={tw`font-medium text-primary-500`}>
+                  Rp {formatCurrency(sellingPrice)}
+                </Text>
+              </View>
 
-                <View style={tw`flex-row justify-between`}>
-                  <Text style={tw`text-sm text-gray-700`}>Total Profit:</Text>
-                  <Text style={tw`text-sm font-bold text-rachel-green`}>
-                    Rp {formatCurrency(totalProfit)}
-                  </Text>
-                </View>
+              <View style={tw`h-px bg-neutral-300 my-2`} />
+
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700 font-medium`}>
+                  Untung per unit:
+                </Text>
+                <Text style={tw`font-bold text-success-500`}>
+                  Rp {formatCurrency(profitPerUnit)}
+                </Text>
+              </View>
+
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>
+                  Total untung ({productionUnitCount} unit):
+                </Text>
+                <Text style={tw`font-bold text-success-600`}>
+                  Rp {formatCurrency(totalProfit)}
+                </Text>
               </View>
             </View>
-          )}
-
-          <View style={tw`h-1 bg-rachel-purple/20 rounded-full mt-3`} />
-        </View>
-
-        {/* Profit per Unit */}
-        <View style={tw`mb-8`}>
-          <View style={tw`flex-row justify-between items-center mb-4`}>
-            <Text style={tw`text-dark-charcoal font-medium`}>
-              Untung per Unit
-            </Text>
-            <Text style={tw`text-lg font-bold text-rachel-green`}>
-              Rp {formatCurrency(profitPerUnit)}
-            </Text>
           </View>
 
-          <View style={tw`h-2 bg-gray-200 rounded-full overflow-hidden`}>
-            <View
-              style={[
-                tw`h-full rounded-full`,
-                {
-                  width: `${Math.min((profitPerUnit / sellingPrice) * 100, 100)}%`,
-                  backgroundColor: profitPerUnit > 0 ? "#10B981" : "#EF4444",
-                },
-              ]}
-            />
-          </View>
-
-          <View style={tw`flex-row justify-between mt-2`}>
-            <Text style={tw`text-xs text-gray-medium`}>Modal</Text>
-            <Text style={tw`text-xs text-gray-medium`}>Untung</Text>
-            <Text style={tw`text-xs text-gray-medium`}>Harga</Text>
-          </View>
+          <View style={tw`h-1 bg-primary-500/20 rounded-full mt-3`} />
         </View>
 
         {/* Margin Indicator */}
         <View style={tw`mb-8`}>
           <View style={tw`flex-row justify-between items-center mb-4`}>
-            <Text style={tw`text-dark-charcoal font-medium`}>Margin</Text>
+            <Text style={tw`text-neutral-800 font-medium`}>Margin</Text>
             <Text
               style={tw`text-lg font-bold ${
                 currentMargin >= 50
-                  ? "text-rachel-green"
+                  ? "text-success-500"
                   : currentMargin >= 30
-                    ? "text-rachel-purple"
-                    : "text-rachel-pink"
+                    ? "text-primary-500"
+                    : "text-warning-500"
               }`}
             >
               {currentMargin.toFixed(1)}%
             </Text>
           </View>
 
-          <View style={tw`h-3 bg-gray-light rounded-full overflow-hidden`}>
+          <View style={tw`h-3 bg-neutral-300 rounded-full overflow-hidden`}>
             <View
               style={[
                 tw`h-full rounded-full`,
@@ -1149,25 +1180,25 @@ export default function AddProductScreen({ navigation }: any) {
                   width: `${Math.min(currentMargin, 100)}%`,
                   backgroundColor:
                     currentMargin >= 50
-                      ? "#4CD964"
+                      ? "#22C55E"
                       : currentMargin >= 30
-                        ? "#7B61FF"
-                        : "#FF2D55",
+                        ? "#EC4899"
+                        : "#F59E0B",
                 },
               ]}
             />
           </View>
 
           <View style={tw`flex-row justify-between mt-2`}>
-            <Text style={tw`text-xs text-gray-medium`}>Rugi</Text>
-            <Text style={tw`text-xs text-gray-medium`}>Minimal 30%</Text>
-            <Text style={tw`text-xs text-gray-medium`}>Optimal</Text>
+            <Text style={tw`text-xs text-neutral-500`}>Rugi</Text>
+            <Text style={tw`text-xs text-neutral-500`}>Minimal 30%</Text>
+            <Text style={tw`text-xs text-neutral-500`}>Optimal</Text>
           </View>
         </View>
 
         {/* Quick Recommendations */}
         <View style={tw`mb-8`}>
-          <Text style={tw`text-dark-charcoal font-medium mb-4`}>
+          <Text style={tw`text-neutral-800 font-medium mb-4`}>
             Rekomendasi Cepat
           </Text>
           <View style={tw`flex-row flex-wrap gap-3`}>
@@ -1182,45 +1213,61 @@ export default function AddProductScreen({ navigation }: any) {
                 label: "Standar",
                 percent: 40,
                 type: "margin" as const,
-                color: "#7B61FF",
+                color: "#EC4899",
               },
               {
                 label: "Premium",
                 percent: 60,
                 type: "margin" as const,
-                color: "#4CD964",
+                color: "#22C55E",
               },
               {
                 label: "Tinggi",
                 percent: 100,
                 type: "markup" as const,
-                color: "#FF9500",
+                color: "#F59E0B",
               },
             ].map((rec) => {
               const price =
                 rec.type === "margin"
                   ? businessCalculations.calculateSellingPriceFromMargin(
-                      totalCostPerUnit,
+                      costPerUnit,
                       rec.percent,
                     )
                   : businessCalculations.calculateSellingPriceFromMarkup(
-                      totalCostPerUnit,
+                      costPerUnit,
                       rec.percent,
                     );
 
               return (
                 <TouchableOpacity
                   key={rec.label}
-                  onPress={() => applyQuickPrice(rec.percent, rec.type)}
-                  style={tw`flex-1 min-w-[48%] h-24 bg-white border border-gray-light rounded-2xl p-4`}
+                  onPress={() => {
+                    setCalculationType(rec.type);
+                    setTargetPercent(rec.percent.toString());
+                    setUseManualPrice(false);
+
+                    const roundedPrice = Math.round(price / 100) * 100;
+                    const newMargin = businessCalculations.calculateMargin(
+                      costPerUnit,
+                      roundedPrice,
+                    );
+
+                    setProduct((prev) => ({
+                      ...prev,
+                      sellingPrice: roundedPrice,
+                      margin: newMargin,
+                    }));
+                  }}
+                  style={tw`flex-1 min-w-[48%] h-24 bg-white border border-neutral-300 rounded-2xl p-4`}
                 >
-                  <Text style={tw`font-bold text-dark-charcoal mb-2`}>
+                  <Text style={tw`font-bold text-neutral-800 mb-2`}>
                     {rec.label}
                   </Text>
                   <Text style={[tw`text-xl font-bold`, { color: rec.color }]}>
                     Rp {formatCurrency(Math.round(price / 100) * 100)}
                   </Text>
-                  <Text style={tw`text-xs text-gray-medium mt-2`}>
+                  <Text style={tw`text-xs text-neutral-500 mt-2`}>
                     {rec.percent}% {rec.type === "margin" ? "margin" : "markup"}
                   </Text>
                 </TouchableOpacity>
@@ -1229,95 +1276,91 @@ export default function AddProductScreen({ navigation }: any) {
           </View>
         </View>
 
-        {/* Validasi Harga */}
-        {totalCostPerUnit > 0 && sellingPrice > 0 && (
-          <View style={tw`mb-8 p-4 bg-gray-light/30 rounded-2xl`}>
-            <Text style={tw`text-dark-charcoal font-medium mb-3`}>
-              Validasi Harga
-            </Text>
+        {/* Validation */}
+        <View style={tw`p-4 bg-neutral-100 rounded-2xl`}>
+          <Text style={tw`text-neutral-800 font-medium mb-3`}>
+            Validasi Harga
+          </Text>
 
-            <View style={tw`gap-2`}>
-              <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-sm text-gray-medium`}>
-                  Profit per Unit:
-                </Text>
-                <Text style={tw`text-sm font-medium text-rachel-green`}>
-                  Rp {formatCurrency(profitPerUnit)}
-                </Text>
-              </View>
-
-              <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-sm text-gray-medium`}>
-                  Profit {jumlahUnit} unit:
-                </Text>
-                <Text style={tw`text-sm font-medium text-rachel-green`}>
-                  Rp {formatCurrency(totalProfit)}
-                </Text>
-              </View>
-
-              <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-sm text-gray-medium`}>Markup Aktual:</Text>
-                <Text style={tw`text-sm font-medium text-rachel-purple`}>
-                  {businessCalculations
-                    .calculateMarkup(totalCostPerUnit, sellingPrice)
-                    .toFixed(1)}
-                  %
-                </Text>
-              </View>
-
-              <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-sm text-gray-medium`}>Margin Aktual:</Text>
-                <Text style={tw`text-sm font-medium text-rachel-purple`}>
-                  {currentMargin.toFixed(1)}%
-                </Text>
-              </View>
-
-              {currentMargin < 20 && (
-                <View style={tw`mt-2 p-2 bg-yellow-50 rounded-lg`}>
-                  <Text style={tw`text-xs text-yellow-700`}>
-                    ⚠️ Margin di bawah 20% (profitabilitas rendah)
-                  </Text>
-                </View>
-              )}
-
-              {currentMargin > 80 && (
-                <View style={tw`mt-2 p-2 bg-orange-50 rounded-lg`}>
-                  <Text style={tw`text-xs text-orange-700`}>
-                    ⚠️ Margin di atas 80% (harga mungkin tidak kompetitif)
-                  </Text>
-                </View>
-              )}
+          <View style={tw`gap-2`}>
+            <View style={tw`flex-row justify-between`}>
+              <Text style={tw`text-sm text-neutral-600`}>Profit per Unit:</Text>
+              <Text style={tw`text-sm font-medium text-success-500`}>
+                Rp {formatCurrency(profitPerUnit)}
+              </Text>
             </View>
+
+            <View style={tw`flex-row justify-between`}>
+              <Text style={tw`text-sm text-neutral-600`}>Markup Aktual:</Text>
+              <Text style={tw`text-sm font-medium text-primary-500`}>
+                {businessCalculations
+                  .calculateMarkup(costPerUnit, sellingPrice)
+                  .toFixed(1)}
+                %
+              </Text>
+            </View>
+
+            <View style={tw`flex-row justify-between`}>
+              <Text style={tw`text-sm text-neutral-600`}>Margin Aktual:</Text>
+              <Text style={tw`text-sm font-medium text-primary-500`}>
+                {currentMargin.toFixed(1)}%
+              </Text>
+            </View>
+
+            {currentMargin < 20 && (
+              <View style={tw`mt-2 p-2 bg-warning-100 rounded-lg`}>
+                <Text style={tw`text-xs text-warning-800`}>
+                  ⚠️ Margin di bawah 20% (profitabilitas rendah)
+                </Text>
+              </View>
+            )}
+
+            {currentMargin > 80 && (
+              <View style={tw`mt-2 p-2 bg-warning-100 rounded-lg`}>
+                <Text style={tw`text-xs text-warning-800`}>
+                  ⚠️ Margin di atas 80% (harga mungkin tidak kompetitif)
+                </Text>
+              </View>
+            )}
           </View>
-        )}
+        </View>
       </Animated.View>
     );
   };
 
   const renderStep4 = () => {
-    const jumlahUnit = parseInt(totalUnit) || 1;
+    const calculateBreakEven = () => {
+      if (profitPerUnit <= 0) return Infinity;
+      const monthlyFixedCost = totalProductionCost * 0.3; // Asumsi fixed cost 30% dari modal
+      return Math.ceil(monthlyFixedCost / profitPerUnit);
+    };
+
     const breakEvenPoint = calculateBreakEven();
-    const monthlyRevenue =
-      (product.sellingPrice || 0) * (product.targetSales || 0);
+    const monthlyRevenue = sellingPrice * (product.targetSales || 0);
+    const monthlyProfit = profitPerUnit * (product.targetSales || 0);
+    const dailyTarget = Math.ceil((product.targetSales || 0) / 30);
 
     return (
       <Animated.View entering={SlideInRight.duration(400)} style={tw`px-5`}>
         {/* Title */}
         <View style={tw`mb-10`}>
-          <Text style={tw`text-2xl font-bold text-dark-charcoal mb-1`}>
+          <Text style={tw`text-2xl font-bold text-neutral-800 mb-1`}>
             Target Penjualan
           </Text>
-          <Text style={tw`text-gray-medium`}>Tetapkan target bulanan</Text>
+          <Text style={tw`text-neutral-500`}>
+            Tetapkan target penjualan bulanan
+          </Text>
         </View>
 
         {/* Target Input */}
         <View style={tw`mb-8`}>
-          <Text style={tw`text-dark-charcoal font-medium mb-3`}>
-            Target per Bulan
+          <Text style={tw`text-neutral-800 font-medium mb-3`}>
+            Target Penjualan per Bulan
           </Text>
-          <View style={tw`flex-row items-center gap-4`}>
+
+          <View style={tw`flex-row items-center gap-4 mb-4`}>
             <View
-              style={tw`flex-1 h-14 border border-gray-light rounded-2xl px-4 flex-row items-center`}
+              style={tw`flex-1 h-14 border border-neutral-300 rounded-2xl px-4 flex-row items-center`}
             >
               <RNTextInput
                 value={(product.targetSales || 0).toString()}
@@ -1332,179 +1375,192 @@ export default function AddProductScreen({ navigation }: any) {
                 keyboardType="numeric"
                 placeholder="100"
                 placeholderTextColor="#9CA3AF"
-                style={tw`flex-1 text-dark-charcoal text-lg`}
+                style={tw`flex-1 text-neutral-800 text-lg`}
               />
-              <Text style={tw`text-gray-medium`}>unit</Text>
+              <Text style={tw`text-neutral-500`}>unit</Text>
             </View>
+
             <View style={tw`items-center`}>
               <View
-                style={tw`w-14 h-14 rounded-full bg-rachel-blue/10 items-center justify-center`}
+                style={tw`w-14 h-14 rounded-full bg-info-500/10 items-center justify-center`}
               >
-                <Text style={tw`text-xl font-bold text-rachel-blue`}>
-                  {Math.ceil((product.targetSales || 0) / 30)}
+                <Text style={tw`text-xl font-bold text-info-500`}>
+                  {dailyTarget}
                 </Text>
               </View>
-              <Text style={tw`text-gray-medium text-xs mt-1`}>per hari</Text>
+              <Text style={tw`text-neutral-500 text-xs mt-1`}>per hari</Text>
             </View>
           </View>
 
-          <View style={tw`mt-4`}>
-            <Slider
-              value={product.targetSales || 50}
-              onValueChange={(value) =>
-                setProduct({ ...product, targetSales: Math.round(value[0]) })
-              }
-              minimumValue={10}
-              maximumValue={1000}
-              step={10}
-              minimumTrackTintColor="#7B61FF"
-              maximumTrackTintColor="#E5E7EB"
-              thumbTintColor="#7B61FF"
-              containerStyle={tw`h-10`}
-            />
-            <View style={tw`flex-row justify-between mt-2`}>
-              <Text style={tw`text-xs text-gray-medium`}>10 unit</Text>
-              <Text style={tw`text-xs text-gray-medium`}>Standar 100-300</Text>
-              <Text style={tw`text-xs text-gray-medium`}>1000 unit</Text>
-            </View>
+          {/* Slider */}
+          <Slider
+            value={product.targetSales || 50}
+            onValueChange={(value) =>
+              setProduct({ ...product, targetSales: Math.round(value[0]) })
+            }
+            minimumValue={10}
+            maximumValue={1000}
+            step={10}
+            minimumTrackTintColor="#EC4899"
+            maximumTrackTintColor="#E5E7EB"
+            thumbTintColor="#EC4899"
+            containerStyle={tw`h-10`}
+          />
+
+          <View style={tw`flex-row justify-between mt-2`}>
+            <Text style={tw`text-xs text-neutral-500`}>10 unit</Text>
+            <Text style={tw`text-xs text-neutral-500`}>Standar 100-300</Text>
+            <Text style={tw`text-xs text-neutral-500`}>1000 unit</Text>
           </View>
         </View>
 
-        {/* Ringkasan Modal */}
+        {/* Production Summary */}
         <View style={tw`mb-8`}>
-          <Text style={tw`text-dark-charcoal font-medium mb-4`}>
-            Ringkasan Modal
+          <Text style={tw`text-neutral-800 font-medium mb-4`}>
+            Ringkasan Produksi
           </Text>
 
-          <View style={tw`gap-4`}>
-            <View
-              style={tw`flex-row justify-between items-center py-3 border-b border-gray-light`}
-            >
-              <Text style={tw`text-gray-medium`}>Modal per Unit</Text>
-              <Text style={tw`font-bold text-dark-charcoal`}>
-                Rp {formatCurrency(totalCostPerUnit)}
-              </Text>
-            </View>
+          <View style={tw`bg-white border border-neutral-300 rounded-xl p-5`}>
+            <View style={tw`gap-3`}>
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>Modal per Unit:</Text>
+                <Text style={tw`text-neutral-800`}>
+                  Rp {formatCurrency(costPerUnit)}
+                </Text>
+              </View>
 
-            <View
-              style={tw`flex-row justify-between items-center py-3 border-b border-gray-light`}
-            >
-              <Text style={tw`text-gray-medium`}>Jumlah Unit Produksi</Text>
-              <Text style={tw`font-bold text-blue-600`}>{jumlahUnit} unit</Text>
-            </View>
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>Unit yang Dibuat:</Text>
+                <Text style={tw`text-info-500`}>
+                  {productionUnitCount} unit
+                </Text>
+              </View>
 
-            <View
-              style={tw`flex-row justify-between items-center py-3 border-b border-gray-light`}
-            >
-              <Text style={tw`text-gray-medium`}>Total Modal Awal</Text>
-              <Text style={tw`font-bold text-blue-600`}>
-                Rp {formatCurrency(totalModalKeseluruhan)}
-              </Text>
-            </View>
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>Total Modal:</Text>
+                <Text style={tw`text-info-600`}>
+                  Rp {formatCurrency(totalProductionCost)}
+                </Text>
+              </View>
 
-            <View
-              style={tw`flex-row justify-between items-center py-3 border-b border-gray-light`}
-            >
-              <Text style={tw`text-gray-medium`}>Harga Jual per Unit</Text>
-              <Text style={tw`font-bold text-rachel-purple`}>
-                Rp {formatCurrency(product.sellingPrice || 0)}
-              </Text>
-            </View>
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>Harga Jual per Unit:</Text>
+                <Text style={tw`text-primary-500`}>
+                  Rp {formatCurrency(sellingPrice)}
+                </Text>
+              </View>
 
-            <View style={tw`flex-row justify-between items-center py-3`}>
-              <Text style={tw`text-gray-medium`}>Untung per Unit</Text>
-              <Text style={tw`font-bold text-rachel-green`}>
-                Rp {formatCurrency(profitPerUnit)}
-              </Text>
+              <View style={tw`h-px bg-neutral-300 my-2`} />
+
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700 font-medium`}>
+                  Untung per Unit:
+                </Text>
+                <Text style={tw`font-bold text-success-500`}>
+                  Rp {formatCurrency(profitPerUnit)}
+                </Text>
+              </View>
+
+              <View style={tw`flex-row justify-between`}>
+                <Text style={tw`text-neutral-700`}>Margin:</Text>
+                <Text style={tw`font-medium text-primary-500`}>
+                  {currentMargin.toFixed(1)}%
+                </Text>
+              </View>
             </View>
           </View>
         </View>
 
         {/* Monthly Projection */}
         <View style={tw`mb-8`}>
-          <Text style={tw`text-dark-charcoal font-medium mb-4`}>
+          <Text style={tw`text-neutral-800 font-medium mb-4`}>
             Proyeksi Bulanan
           </Text>
 
-          <View style={tw`gap-3`}>
-            <View style={tw`bg-rachel-purple/5 rounded-2xl p-5`}>
-              <View style={tw`flex-row justify-between mb-2`}>
-                <Text style={tw`text-gray-medium`}>Target Penjualan</Text>
-                <Text style={tw`font-bold text-dark-charcoal`}>
-                  {product.targetSales} unit
-                </Text>
-              </View>
-              <View style={tw`flex-row justify-between mb-2`}>
-                <Text style={tw`text-gray-medium`}>Pendapatan</Text>
-                <Text style={tw`font-bold text-dark-charcoal`}>
-                  Rp {formatCurrency(monthlyRevenue)}
-                </Text>
-              </View>
-              <View style={tw`flex-row justify-between mb-2`}>
-                <Text style={tw`text-gray-medium`}>Total Modal</Text>
-                <Text style={tw`font-bold text-dark-charcoal`}>
-                  Rp{" "}
-                  {formatCurrency(
-                    totalCostPerUnit * (product.targetSales || 0),
-                  )}
-                </Text>
-              </View>
-              <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-gray-medium`}>Profit Bersih</Text>
-                <Text style={tw`font-bold text-rachel-green`}>
-                  Rp{" "}
-                  {formatCurrency(profitPerUnit * (product.targetSales || 0))}
-                </Text>
-              </View>
+          <View style={tw`bg-primary-50 rounded-xl p-5`}>
+            <View style={tw`flex-row justify-between mb-3`}>
+              <Text style={tw`text-neutral-700`}>Target Penjualan:</Text>
+              <Text style={tw`font-bold text-neutral-800`}>
+                {product.targetSales} unit
+              </Text>
             </View>
 
-            {/* ROI */}
-            <View style={tw`bg-blue-50 rounded-2xl p-5`}>
-              <View style={tw`flex-row items-center mb-3`}>
-                <Icon
-                  name="chart-line"
-                  size={20}
-                  color="#5AC8FA"
-                  style={tw`mr-3`}
-                />
-                <Text style={tw`font-bold text-dark-charcoal`}>
-                  Return on Investment (ROI)
-                </Text>
-              </View>
-              <View style={tw`flex-row justify-between items-center`}>
-                <Text style={tw`text-gray-medium`}>ROI Bulanan:</Text>
-                <Text style={tw`text-xl font-bold text-blue-600`}>
-                  {(
-                    ((profitPerUnit * (product.targetSales || 0)) /
-                      (totalCostPerUnit * (product.targetSales || 0))) *
-                    100
-                  ).toFixed(1)}
-                  %
-                </Text>
-              </View>
-              <Text style={tw`text-sm text-gray-medium mt-2`}>
-                ROI: {profitPerUnit > 0 ? "Positif" : "Negatif"} dengan profit
-                Rp {formatCurrency(profitPerUnit)} per unit
+            <View style={tw`flex-row justify-between mb-3`}>
+              <Text style={tw`text-neutral-700`}>Pendapatan:</Text>
+              <Text style={tw`font-bold text-neutral-800`}>
+                Rp {formatCurrency(monthlyRevenue)}
+              </Text>
+            </View>
+
+            <View style={tw`flex-row justify-between mb-3`}>
+              <Text style={tw`text-neutral-700`}>Total Modal Terpakai:</Text>
+              <Text style={tw`text-neutral-800`}>
+                Rp {formatCurrency(costPerUnit * (product.targetSales || 0))}
+              </Text>
+            </View>
+
+            <View style={tw`h-px bg-neutral-300 my-2`} />
+
+            <View style={tw`flex-row justify-between`}>
+              <Text style={tw`text-neutral-700 font-medium`}>
+                Profit Bersih:
+              </Text>
+              <Text style={tw`font-bold text-success-500 text-lg`}>
+                Rp {formatCurrency(monthlyProfit)}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Break Even Info */}
+        {/* ROI */}
         <View style={tw`mb-8`}>
-          <View style={tw`bg-rachel-blue/5 rounded-2xl p-5`}>
+          <View style={tw`bg-info-50 rounded-xl p-5`}>
+            <View style={tw`flex-row items-center mb-3`}>
+              <Icon
+                name="chart-line"
+                size={20}
+                color="#3B82F6"
+                style={tw`mr-3`}
+              />
+              <Text style={tw`font-bold text-neutral-800`}>
+                Return on Investment (ROI)
+              </Text>
+            </View>
+
+            <View style={tw`flex-row justify-between items-center mb-2`}>
+              <Text style={tw`text-neutral-700`}>ROI Bulanan:</Text>
+              <Text style={tw`text-xl font-bold text-info-600`}>
+                {(
+                  (monthlyProfit / (costPerUnit * (product.targetSales || 1))) *
+                  100
+                ).toFixed(1)}
+                %
+              </Text>
+            </View>
+
+            <Text style={tw`text-sm text-neutral-600`}>
+              ROI menunjukkan efisiensi investasi Anda. Semakin tinggi ROI,
+              semakin baik bisnis Anda.
+            </Text>
+          </View>
+        </View>
+
+        {/* Break Even Analysis */}
+        <View style={tw`mb-8`}>
+          <View style={tw`bg-success-50 rounded-xl p-5`}>
             <View style={tw`flex-row items-center mb-2`}>
               <Icon
                 name="chart-line"
                 size={20}
-                color="#5AC8FA"
+                color="#22C55E"
                 style={tw`mr-3`}
               />
-              <Text style={tw`font-bold text-dark-charcoal`}>
-                Break Even Point
+              <Text style={tw`font-bold text-neutral-800`}>
+                Break Even Point (BEP)
               </Text>
             </View>
-            <Text style={tw`text-gray-medium mb-2`}>
+
+            <Text style={tw`text-neutral-700 mb-3`}>
               {breakEvenPoint === Infinity
                 ? "Tidak akan mencapai BEP dengan profit negatif"
                 : `Butuh jual ${breakEvenPoint} unit untuk balik modal`}
@@ -1513,10 +1569,10 @@ export default function AddProductScreen({ navigation }: any) {
             {breakEvenPoint !== Infinity && breakEvenPoint > 0 && (
               <View style={tw`mt-4`}>
                 <View style={tw`flex-row justify-between mb-1`}>
-                  <Text style={tw`text-sm text-gray-medium`}>
+                  <Text style={tw`text-sm text-neutral-600`}>
                     Progress menuju BEP:
                   </Text>
-                  <Text style={tw`text-sm font-medium text-blue-600`}>
+                  <Text style={tw`text-sm font-medium text-success-600`}>
                     {Math.min(
                       100,
                       Math.round(
@@ -1526,79 +1582,84 @@ export default function AddProductScreen({ navigation }: any) {
                     %
                   </Text>
                 </View>
-                <View style={tw`h-2 bg-gray-200 rounded-full overflow-hidden`}>
+
+                <View
+                  style={tw`h-2 bg-neutral-300 rounded-full overflow-hidden`}
+                >
                   <View
                     style={{
                       width: `${Math.min(100, ((product.targetSales || 0) / breakEvenPoint) * 100)}%`,
                       height: "100%",
                       backgroundColor:
                         (product.targetSales || 0) >= breakEvenPoint
-                          ? "#4CD964"
-                          : "#FF9500",
+                          ? "#22C55E"
+                          : "#F59E0B",
                     }}
                   />
                 </View>
-                <Text style={tw`text-xs text-gray-medium mt-1`}>
+
+                <Text style={tw`text-xs text-neutral-500 mt-1`}>
                   {(product.targetSales || 0) >= breakEvenPoint
-                    ? "✓ Sudah melebihi BEP"
-                    : `Butuh ${breakEvenPoint - (product.targetSales || 0)} unit lagi`}
+                    ? "✅ Sudah melebihi BEP (profit pasti)"
+                    : `Butuh ${breakEvenPoint - (product.targetSales || 0)} unit lagi untuk BEP`}
                 </Text>
               </View>
             )}
           </View>
         </View>
 
-        {/* Analisis Produksi */}
+        {/* Profitability Analysis */}
         <View style={tw`mb-8`}>
-          <View style={tw`bg-green-50 rounded-2xl p-5`}>
-            <Text style={tw`font-bold text-dark-charcoal mb-3`}>
-              Analisis Produksi
+          <View style={tw`bg-warning-50 rounded-xl p-5`}>
+            <Text style={tw`font-bold text-neutral-800 mb-3`}>
+              Analisis Profitabilitas
             </Text>
 
             <View style={tw`gap-3`}>
               <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-gray-medium`}>Modal Awal:</Text>
-                <Text style={tw`font-medium text-blue-600`}>
-                  Rp {formatCurrency(totalModalKeseluruhan)}
+                <Text style={tw`text-neutral-700`}>Profit per Unit:</Text>
+                <Text style={tw`font-medium text-success-500`}>
+                  Rp {formatCurrency(profitPerUnit)}
                 </Text>
               </View>
 
               <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-gray-medium`}>Unit Produksi:</Text>
-                <Text style={tw`font-medium text-blue-600`}>
-                  {jumlahUnit} unit
+                <Text style={tw`text-neutral-700`}>Profit Margin:</Text>
+                <Text style={tw`font-medium text-success-500`}>
+                  {currentMargin.toFixed(1)}%
                 </Text>
               </View>
 
               <View style={tw`flex-row justify-between`}>
-                <Text style={tw`text-gray-medium`}>
-                  Profit Total jika terjual semua:
-                </Text>
-                <Text style={tw`font-medium text-green-600`}>
-                  Rp {formatCurrency(totalProfit)}
+                <Text style={tw`text-neutral-700`}>Payback Period:</Text>
+                <Text style={tw`font-medium text-success-500`}>
+                  {breakEvenPoint === Infinity
+                    ? "∞"
+                    : `${Math.ceil(breakEvenPoint / 30)} hari`}
                 </Text>
               </View>
 
+              {/* Status */}
               <View
                 style={tw`mt-4 p-3 rounded-lg ${
                   profitPerUnit <= 0
-                    ? "bg-red-100"
+                    ? "bg-danger-100"
                     : currentMargin < 20
-                      ? "bg-yellow-100"
+                      ? "bg-warning-100"
                       : currentMargin >= 50
-                        ? "bg-green-100"
-                        : "bg-blue-100"
+                        ? "bg-success-100"
+                        : "bg-info-100"
                 }`}
               >
                 <Text
                   style={tw`text-center font-medium ${
                     profitPerUnit <= 0
-                      ? "text-red-700"
+                      ? "text-danger-800"
                       : currentMargin < 20
-                        ? "text-yellow-700"
+                        ? "text-warning-800"
                         : currentMargin >= 50
-                          ? "text-green-700"
-                          : "text-blue-700"
+                          ? "text-success-800"
+                          : "text-info-800"
                   }`}
                 >
                   {profitPerUnit <= 0
@@ -1613,155 +1674,19 @@ export default function AddProductScreen({ navigation }: any) {
             </View>
           </View>
         </View>
+
+        {/* Final Notes */}
+        <View style={tw`bg-neutral-100 rounded-xl p-4`}>
+          <Text style={tw`text-neutral-800 font-medium mb-2`}>
+            📝 Catatan Penting:
+          </Text>
+          <Text style={tw`text-neutral-700 text-sm`}>
+            • Simpan perhitungan ini untuk referensi{"\n"}• Evaluasi harga jual
+            secara berkala{"\n"}• Pertimbangkan biaya tak terduga (10-20% dari
+            total biaya){"\n"}• Monitor persaingan harga di pasar
+          </Text>
+        </View>
       </Animated.View>
-    );
-  };
-
-  // === MODAL TOTAL MODAL ===
-  const renderTotalModalModal = () => {
-    const jumlahUnit = parseInt(totalUnit) || 1;
-
-    return (
-      <Portal>
-        <Modal
-          visible={showTotalModal}
-          onDismiss={() => setShowTotalModal(false)}
-          contentContainerStyle={tw`bg-white mx-5 p-6 rounded-2xl max-h-[80%]`}
-        >
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <View style={tw`flex-row items-center justify-between mb-4`}>
-              <Text style={tw`text-xl font-bold text-dark-charcoal`}>
-                Detail Total Modal
-              </Text>
-              <TouchableOpacity onPress={() => setShowTotalModal(false)}>
-                <Icon name="close" size={24} color="#9CA3AF" />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={tw`text-gray-700 mb-6`}>
-              Rincian perhitungan modal untuk {jumlahUnit} unit produksi:
-            </Text>
-
-            {/* Rincian Biaya per Unit */}
-            <View style={tw`mb-6`}>
-              <Text style={tw`text-dark-charcoal font-medium mb-3`}>
-                Biaya per Unit
-              </Text>
-              {costItems.map((item, index) => (
-                <View
-                  key={item.id}
-                  style={tw`flex-row justify-between py-2 border-b border-gray-100`}
-                >
-                  <Text style={tw`text-gray-700`}>
-                    {index + 1}. {item.name}
-                  </Text>
-                  <Text style={tw`font-medium`}>
-                    Rp {formatCurrency(item.cost)}
-                  </Text>
-                </View>
-              ))}
-              <View
-                style={tw`flex-row justify-between py-3 border-t border-gray-300 mt-2`}
-              >
-                <Text style={tw`font-bold text-dark-charcoal`}>
-                  Total per Unit:
-                </Text>
-                <Text style={tw`font-bold text-blue-600`}>
-                  Rp {formatCurrency(totalCostPerUnit)}
-                </Text>
-              </View>
-            </View>
-
-            {/* Perhitungan untuk Semua Unit */}
-            <View style={tw`mb-6`}>
-              <Text style={tw`text-dark-charcoal font-medium mb-3`}>
-                Perhitungan untuk {jumlahUnit} Unit
-              </Text>
-
-              <View style={tw`bg-blue-50 rounded-xl p-4`}>
-                <View style={tw`flex-row justify-between mb-2`}>
-                  <Text style={tw`text-gray-700`}>Modal per unit:</Text>
-                  <Text style={tw`font-medium`}>
-                    Rp {formatCurrency(totalCostPerUnit)}
-                  </Text>
-                </View>
-
-                <View style={tw`flex-row justify-between mb-2`}>
-                  <Text style={tw`text-gray-700`}>× Jumlah unit:</Text>
-                  <Text style={tw`font-medium`}>{jumlahUnit} unit</Text>
-                </View>
-
-                <View style={tw`h-px bg-gray-300 my-2`} />
-
-                <View style={tw`flex-row justify-between`}>
-                  <Text style={tw`font-bold text-gray-800`}>Total Modal:</Text>
-                  <Text style={tw`font-bold text-blue-600 text-lg`}>
-                    Rp {formatCurrency(totalModalKeseluruhan)}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Estimasi per Batch */}
-              {batchSize && (
-                <View style={tw`mt-4 bg-green-50 rounded-xl p-4`}>
-                  <Text style={tw`font-medium text-green-800 mb-2`}>
-                    Estimasi per Batch ({batchSize})
-                  </Text>
-                  <Text style={tw`text-gray-700`}>
-                    {batchSize} × Rp {formatCurrency(totalCostPerUnit)} = Rp{" "}
-                    {formatCurrency(totalModalKeseluruhan)}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Rekomendasi Modal */}
-            <View style={tw`mb-6`}>
-              <Text style={tw`text-dark-charcoal font-medium mb-3`}>
-                Rekomendasi
-              </Text>
-
-              <View style={tw`gap-2`}>
-                {totalModalKeseluruhan < 100000 ? (
-                  <View style={tw`bg-green-100 rounded-lg p-3`}>
-                    <Text style={tw`text-green-800 font-medium`}>
-                      ✅ Modal rendah, cocok untuk usaha kecil
-                    </Text>
-                  </View>
-                ) : totalModalKeseluruhan < 500000 ? (
-                  <View style={tw`bg-blue-100 rounded-lg p-3`}>
-                    <Text style={tw`text-blue-800 font-medium`}>
-                      📊 Modal sedang, pertimbangkan produksi bertahap
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={tw`bg-orange-100 rounded-lg p-3`}>
-                    <Text style={tw`text-orange-800 font-medium`}>
-                      ⚠️ Modal tinggi, evaluasi kelayakan bisnis
-                    </Text>
-                  </View>
-                )}
-
-                <View style={tw`bg-gray-100 rounded-lg p-3`}>
-                  <Text style={tw`text-gray-700 text-sm`}>
-                    💡 Tips: Mulai dengan produksi{" "}
-                    {Math.max(1, Math.floor(jumlahUnit / 2))} unit terlebih
-                    dahulu untuk uji pasar
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Tombol Tutup */}
-            <TouchableOpacity
-              onPress={() => setShowTotalModal(false)}
-              style={tw`h-12 bg-blue-500 rounded-xl items-center justify-center mt-4`}
-            >
-              <Text style={tw`text-white font-medium`}>Tutup</Text>
-            </TouchableOpacity>
-          </ScrollView>
-        </Modal>
-      </Portal>
     );
   };
 
@@ -1773,31 +1698,37 @@ export default function AddProductScreen({ navigation }: any) {
         onDismiss={() => setShowCategoryModal(false)}
         contentContainerStyle={tw`bg-white mx-5 p-6 rounded-2xl`}
       >
-        <Text style={tw`text-xl font-bold text-dark-charcoal mb-4`}>
+        <Text style={tw`text-xl font-bold text-neutral-800 mb-4`}>
           Tambah Kategori Baru
         </Text>
         <View
-          style={tw`h-14 border border-gray-light rounded-xl px-4 flex-row items-center mb-4`}
+          style={tw`h-14 border border-neutral-300 rounded-xl px-4 flex-row items-center mb-4`}
         >
           <RNTextInput
             value={customCategory}
             onChangeText={setCustomCategory}
             placeholder="Contoh: Kue Tradisional"
             placeholderTextColor="#9CA3AF"
-            style={tw`flex-1 text-dark-charcoal`}
+            style={tw`flex-1 text-neutral-800`}
             maxLength={50}
           />
         </View>
         <View style={tw`flex-row gap-3`}>
           <TouchableOpacity
             onPress={() => setShowCategoryModal(false)}
-            style={tw`flex-1 h-12 border border-gray-light rounded-xl items-center justify-center`}
+            style={tw`flex-1 h-12 border border-neutral-300 rounded-xl items-center justify-center`}
           >
-            <Text style={tw`text-dark-charcoal`}>Batal</Text>
+            <Text style={tw`text-neutral-800`}>Batal</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={handleCustomCategorySave}
-            style={tw`flex-1 h-12 bg-rachel-purple rounded-xl items-center justify-center`}
+            onPress={() => {
+              if (customCategory.trim()) {
+                setProduct({ ...product, category: customCategory.trim() });
+                setShowCategoryModal(false);
+                setCustomCategory("");
+              }
+            }}
+            style={tw`flex-1 h-12 bg-primary-500 rounded-xl items-center justify-center`}
           >
             <Text style={tw`text-white font-medium`}>Simpan</Text>
           </TouchableOpacity>
@@ -1812,7 +1743,7 @@ export default function AddProductScreen({ navigation }: any) {
       case 1:
         return "Detail Produk";
       case 2:
-        return "Biaya Produksi";
+        return "Rencana Produksi";
       case 3:
         return "Harga Jual";
       case 4:
@@ -1828,27 +1759,27 @@ export default function AddProductScreen({ navigation }: any) {
       style={tw`flex-1 bg-white`}
     >
       {/* Header */}
-      <View style={tw`pt-12 pb-6 px-5 bg-white border-b border-gray-light`}>
+      <View style={tw`pt-2 pb-6 px-5 bg-white border-b border-neutral-300`}>
         <View style={tw`flex-row items-center justify-between mb-6`}>
           <TouchableOpacity
             onPress={() => navigation.goBack()}
-            style={tw`w-10 h-10 rounded-full bg-gray-light items-center justify-center`}
+            style={tw`w-10 h-10 rounded-full bg-neutral-200 items-center justify-center`}
           >
             <Icon name="chevron-left" size={24} color="#374151" />
           </TouchableOpacity>
 
           <View style={tw`items-center`}>
-            <Text style={tw`text-lg font-bold text-dark-charcoal`}>
+            <Text style={tw`text-lg font-bold text-neutral-800`}>
               {getStepTitle()}
             </Text>
-            <Text style={tw`text-gray-medium text-sm mt-1`}>
+            <Text style={tw`text-neutral-500 text-sm mt-1`}>
               Langkah {step} dari 4
             </Text>
           </View>
 
           <TouchableOpacity
             onPress={resetForm}
-            style={tw`w-10 h-10 rounded-full bg-gray-light items-center justify-center`}
+            style={tw`w-10 h-10 rounded-full bg-neutral-200 items-center justify-center`}
           >
             <Icon name="refresh" size={20} color="#374151" />
           </TouchableOpacity>
@@ -1860,7 +1791,7 @@ export default function AddProductScreen({ navigation }: any) {
             <View
               key={s}
               style={tw`flex-1 h-1 rounded-full ${
-                s <= step ? "bg-rachel-purple" : "bg-gray-light"
+                s <= step ? "bg-primary-500" : "bg-neutral-300"
               }`}
             />
           ))}
@@ -1881,15 +1812,15 @@ export default function AddProductScreen({ navigation }: any) {
 
       {/* Fixed Bottom Navigation */}
       <View
-        style={tw`absolute bottom-0 left-0 right-0 bg-white border-t border-gray-light px-5 py-5`}
+        style={tw`absolute bottom-0 left-0 right-0 bg-white border-t border-neutral-300 px-5 py-5`}
       >
         <View style={tw`flex-row gap-3`}>
           {step > 1 && (
             <TouchableOpacity
               onPress={handlePrevStep}
-              style={tw`flex-1 h-12 border border-gray-light rounded-xl items-center justify-center`}
+              style={tw`flex-1 h-12 border border-neutral-300 rounded-xl items-center justify-center`}
             >
-              <Text style={tw`text-dark-charcoal font-medium`}>Kembali</Text>
+              <Text style={tw`text-neutral-800 font-medium`}>Kembali</Text>
             </TouchableOpacity>
           )}
 
@@ -1899,21 +1830,17 @@ export default function AddProductScreen({ navigation }: any) {
               loading ||
               (step === 1 &&
                 (!product.name?.trim() || product.name.trim().length < 2)) ||
-              (step === 2 && totalCostPerUnit <= 0) ||
-              (step === 3 &&
-                ((product.sellingPrice || 0) <= 0 ||
-                  (product.sellingPrice || 0) <= totalCostPerUnit))
-                ? "bg-gray-light"
-                : "bg-rachel-purple"
+              (step === 2 && (costPerUnit <= 0 || productionUnitCount <= 0)) ||
+              (step === 3 && (sellingPrice <= 0 || sellingPrice <= costPerUnit))
+                ? "bg-neutral-300"
+                : "bg-primary-500"
             }`}
             disabled={
               loading ||
               (step === 1 &&
                 (!product.name?.trim() || product.name.trim().length < 2)) ||
-              (step === 2 && totalCostPerUnit <= 0) ||
-              (step === 3 &&
-                ((product.sellingPrice || 0) <= 0 ||
-                  (product.sellingPrice || 0) <= totalCostPerUnit))
+              (step === 2 && (costPerUnit <= 0 || productionUnitCount <= 0)) ||
+              (step === 3 && (sellingPrice <= 0 || sellingPrice <= costPerUnit))
             }
           >
             {loading ? (
@@ -1933,22 +1860,21 @@ export default function AddProductScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
-        {step === 3 && (product.sellingPrice || 0) <= totalCostPerUnit && (
-          <Text style={tw`text-red-500 text-xs text-center mt-2`}>
+        {step === 3 && sellingPrice <= costPerUnit && (
+          <Text style={tw`text-danger-500 text-xs text-center mt-2`}>
             ⚠️ Harga jual harus lebih besar dari modal
           </Text>
         )}
       </View>
 
       {renderCategoryModal()}
-      {renderTotalModalModal()}
 
       {/* Snackbar */}
       <Snackbar
         visible={snackbarVisible}
         onDismiss={() => setSnackbarVisible(false)}
         duration={2000}
-        style={tw`bg-dark-gray rounded-xl mx-5 mb-20`}
+        style={tw`bg-neutral-800 rounded-xl mx-5 mb-20`}
       >
         <Text style={tw`text-white`}>{snackbarMessage}</Text>
       </Snackbar>
