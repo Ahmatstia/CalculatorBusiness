@@ -94,6 +94,7 @@ export const tw = create({
       "blue-800": "#1E40AF",
       "blue-500": "#3B82F6",
       "blue-600": "#2563EB",
+      "blue-700": "#1D4ED8",
 
       // Gray variants
       "gray-50": "#F9FAFB",
@@ -105,6 +106,7 @@ export const tw = create({
       "gray-600": "#4B5563",
       "gray-700": "#374151",
       "gray-800": "#1F2937",
+      "gray-900": "#111827",
 
       // Green variants
       "green-100": "#D1FAE5",
@@ -117,17 +119,37 @@ export const tw = create({
       // Red variants
       "red-500": "#EF4444",
       "red-600": "#DC2626",
+      "red-700": "#B91C1C",
+      "red-50": "#FEF2F2",
+      "red-100": "#FEE2E2",
 
       // Yellow variants
       "yellow-50": "#FFFBEB",
       "yellow-100": "#FEF3C7",
       "yellow-700": "#B45309",
+      "yellow-800": "#92400E",
 
       // Orange variants
       "orange-50": "#FFF7ED",
       "orange-100": "#FFEDD5",
       "orange-700": "#C2410C",
       "orange-800": "#9A3412",
+
+      //pink variants
+      "pink-50": "#FDF2F8",
+      "pink-100": "#FCE7F3",
+      "pink-700": "#BE185D",
+      "pink-800": "#9D174D",
+      "pink-500": "#EC4899",
+      "pink-600": "#DB2777",
+
+      // violet variants
+      "violet-50": "#F5F3FF",
+      "violet-100": "#EDE9FE",
+      "violet-700": "#7C3AED",
+      "violet-800": "#6D28D9",
+      "violet-500": "#8B5CF6",
+      "violet-600": "#7C3AED",
 
       // For gradients and accents
       "light-pink": "#FCE7F3",
