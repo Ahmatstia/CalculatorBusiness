@@ -196,11 +196,51 @@ export const tw = create({
       "cyan-800": "#155E75",
       "cyan-900": "#164E63",
 
-      // Additional custom colors
-      "semi-transparent-white": "rgba(255, 255, 255, 0.6)",
+      // emerald variants
+      "emerald-50": "#ECFDF5",
+      "emerald-100": "#D1FAE5",
+      "emerald-200": "#A7F3D0",
+      "emerald-300": "#6EE7B7",
+      "emerald-400": "#34D399",
+      "emerald-500": "#10B981",
+      "emerald-600": "#059669",
+      "emerald-700": "#047857",
+      "emerald-800": "#065F46",
+      "emerald-900": "#064E3B",
 
-      "backdrop-blur-sm": "rgba(255, 255, 255, 0.3)",
+      // amber variants
+      "amber-50": "#FFFBEB",
+      "amber-100": "#FEF3C7",
+      "amber-200": "#FDE68A",
+      "amber-300": "#FCD34D",
+      "amber-400": "#FBBF24",
+      "amber-500": "#F59E0B",
+      "amber-600": "#D97706",
+      "amber-700": "#B45309",
+      "amber-800": "#92400E",
+      "amber-900": "#78350F",
+
+      // Gradient colors
+      "from-white-to-gray":
+        "linear-gradient(to bottom, #FFFFFF 0%, #E5E7EB 100%)",
+      "from-gray-to-white":
+        "linear-gradient(to bottom, #E5E7EB 0%, #FFFFFF 100%)",
+
+      // Additional custom colors
       transparent: "transparent",
+      "semi-transparent-white": "rgba(255, 255, 255, 0.6)",
+      "from-emerald-400": "#34D399",
+      "to-emerald-500": "#10B981",
+      "from-primary-500": "#EC4899",
+      "to-blue-50": "#EFF6FF",
+      "gradient-to-r": "to right",
+      "gradient-to-b": "to bottom",
+      "gradient-to-br": "to bottom right",
+      "gradient-to-bl": "to bottom left",
+      "gradient-to-t": "to top",
+      "gradient-to-l": "to left",
+      "gradient-to-tr": "to top right",
+      "gradient-to-tl": "to top left",
 
       // For gradients and accents
       "light-pink": "#FCE7F3",

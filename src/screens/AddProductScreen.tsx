@@ -388,7 +388,7 @@ export default function AddProductScreen({ navigation }: any) {
   const renderStep1 = () => (
     <RNAnimated.View style={[tw`px-5`, { opacity: fadeAnim }]}>
       {/* Title */}
-      <View style={tw`mb-8`}>
+      <View style={tw`mb-4 pt-2`}>
         <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
           Detail Produk
         </Text>
@@ -544,7 +544,7 @@ export default function AddProductScreen({ navigation }: any) {
     return (
       <RNAnimated.View style={[tw`px-5`, { opacity: fadeAnim }]}>
         {/* Title */}
-        <View style={tw`mb-8`}>
+        <View style={tw`mb-4 pt-2`}>
           <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
             Rencana Produksi
           </Text>
@@ -1463,7 +1463,7 @@ export default function AddProductScreen({ navigation }: any) {
     return (
       <RNAnimated.View style={[tw`px-5`, { opacity: fadeAnim }]}>
         {/* Title */}
-        <View style={tw`mb-8`}>
+        <View style={tw`mb-4 mt-2`}>
           <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
             Target Penjualan
           </Text>

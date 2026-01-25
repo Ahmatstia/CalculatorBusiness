@@ -327,118 +327,114 @@ export default function ReportsScreen({ navigation }: any) {
       style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
     >
       {/* Summary Cards Grid */}
-      <View style={tw`flex-row flex-wrap justify-between mb-4`}>
-        <View style={tw`w-[48%] mb-3`}>
-          <View
-            style={[
-              tw`bg-white rounded-2xl p-4`,
-              shadowStyles.medium,
-              tw`border border-white`,
-            ]}
-          >
-            <View style={tw`flex-row items-center mb-3`}>
-              <View
-                style={tw`w-10 h-10 rounded-xl bg-violet-50 items-center justify-center mr-3`}
-              >
-                <Icon name="cash" size={20} color={tw.color("violet-600")} />
+      <View style={tw`flex-row flex-wrap -mx-2 mb-6`}>
+        {[
+          {
+            id: "revenue",
+            title: "Total Revenue",
+            value: formatCompactCurrency(summary.totalRevenue),
+            subtitle: "Lifetime",
+            icon: "cash",
+            iconBg: "bg-violet-100",
+            iconColor: "text-violet-600",
+            valueSize: "text-sm",
+          },
+          {
+            id: "profit",
+            title: "Total Profit",
+            value: formatCompactCurrency(summary.totalProfit),
+            subtitle: "Net income",
+            icon: "trending-up",
+            iconBg: "bg-emerald-100",
+            iconColor: "text-emerald-600",
+            valueSize: "text-sm",
+          },
+          {
+            id: "units",
+            title: "Units Sold",
+            value: summary.totalUnits.toLocaleString(),
+            subtitle: "This period",
+            icon: "package-variant",
+            iconBg: "bg-blue-100",
+            iconColor: "text-blue-600",
+            valueSize: "text-sm",
+          },
+          {
+            id: "margin",
+            title: "Avg Margin",
+            value: `${summary.avgProfitMargin.toFixed(1)}%`,
+            subtitle: "Across products",
+            icon: "percent",
+            iconBg: "bg-amber-100",
+            iconColor: "text-amber-600",
+            valueSize: "text-sm",
+          },
+        ].map((card) => (
+          <View key={card.id} style={tw`w-1/2 px-2 mb-4`}>
+            <View
+              style={[
+                tw`bg-white rounded-2xl p-4 border border-gray-100`,
+                shadowStyles.medium,
+              ]}
+            >
+              {/* Header dengan icon */}
+              <View style={tw`flex-row items-center mb-3`}>
+                <View
+                  style={tw`${card.iconBg} w-8 h-8 rounded-xl items-center justify-center mr-3`}
+                >
+                  <Icon
+                    name={card.icon}
+                    size={18}
+                    color={tw.color(
+                      card.iconColor === "text-violet-600"
+                        ? "violet-600"
+                        : card.iconColor === "text-emerald-600"
+                          ? "emerald-600"
+                          : card.iconColor === "text-blue-600"
+                            ? "blue-600"
+                            : "amber-600",
+                    )}
+                  />
+                </View>
+                <Text style={tw`text-sm font-semibold text-gray-700`}>
+                  {card.title}
+                </Text>
               </View>
-              <Text style={tw`text-sm font-semibold text-gray-700`}>
-                Total Revenue
-              </Text>
-            </View>
-            <Text style={tw`text-xl font-bold text-gray-800 mb-1`}>
-              {formatCompactCurrency(summary.totalRevenue)}
-            </Text>
-            <Text style={tw`text-xs text-gray-500`}>Lifetime</Text>
-          </View>
-        </View>
 
-        <View style={tw`w-[48%] mb-3`}>
-          <View
-            style={[
-              tw`bg-white rounded-2xl p-4`,
-              shadowStyles.medium,
-              tw`border border-white`,
-            ]}
-          >
-            <View style={tw`flex-row items-center mb-3`}>
-              <View
-                style={tw`w-10 h-10 rounded-xl bg-green-50 items-center justify-center mr-3`}
-              >
-                <Icon
-                  name="trending-up"
-                  size={20}
-                  color={tw.color("success-600")}
-                />
-              </View>
-              <Text style={tw`text-sm font-semibold text-gray-700`}>
-                Total Profit
+              {/* Value */}
+              <Text style={tw`${card.valueSize} font-bold text-gray-800 mb-1`}>
+                {card.value}
               </Text>
-            </View>
-            <Text style={tw`text-xl font-bold text-gray-800 mb-1`}>
-              {formatCompactCurrency(summary.totalProfit)}
-            </Text>
-            <Text style={tw`text-xs text-gray-500`}>Net income</Text>
-          </View>
-        </View>
 
-        <View style={tw`w-[48%]`}>
-          <View
-            style={[
-              tw`bg-white rounded-2xl p-4`,
-              shadowStyles.medium,
-              tw`border border-white`,
-            ]}
-          >
-            <View style={tw`flex-row items-center mb-3`}>
-              <View
-                style={tw`w-10 h-10 rounded-xl bg-blue-50 items-center justify-center mr-3`}
-              >
-                <Icon
-                  name="package-variant"
-                  size={20}
-                  color={tw.color("blue-600")}
-                />
-              </View>
-              <Text style={tw`text-sm font-semibold text-gray-700`}>
-                Units Sold
-              </Text>
-            </View>
-            <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
-              {summary.totalUnits}
-            </Text>
-            <Text style={tw`text-xs text-gray-500`}>This period</Text>
-          </View>
-        </View>
+              {/* Subtitle */}
+              <Text style={tw`text-xs text-gray-500`}>{card.subtitle}</Text>
 
-        <View style={tw`w-[48%]`}>
-          <View
-            style={[
-              tw`bg-white rounded-2xl p-4`,
-              shadowStyles.medium,
-              tw`border border-white`,
-            ]}
-          >
-            <View style={tw`flex-row items-center mb-3`}>
-              <View
-                style={tw`w-10 h-10 rounded-xl bg-yellow-50 items-center justify-center mr-3`}
-              >
-                <Icon
-                  name="percent"
-                  size={20}
-                  color={tw.color("warning-600")}
-                />
-              </View>
-              <Text style={tw`text-sm font-semibold text-gray-700`}>
-                Avg Margin
-              </Text>
+              {/* Progress Bar khusus untuk margin */}
+              {card.id === "margin" && (
+                <View style={tw`mt-3`}>
+                  <View
+                    style={tw`h-1.5 bg-gray-200 rounded-full overflow-hidden`}
+                  >
+                    <View
+                      style={[
+                        tw`h-full rounded-full`,
+                        {
+                          width: `${Math.min(summary.avgProfitMargin, 100)}%`,
+                          backgroundColor: tw.color("emerald-500"),
+                        },
+                      ]}
+                    />
+                  </View>
+                  <View style={tw`flex-row justify-between mt-1`}>
+                    <Text style={tw`text-xs text-gray-400`}>0%</Text>
+                    <Text style={tw`text-xs text-gray-400`}>Target: 50%</Text>
+                    <Text style={tw`text-xs text-gray-400`}>100%</Text>
+                  </View>
+                </View>
+              )}
             </View>
-            <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
-              {summary.avgProfitMargin.toFixed(1)}%
-            </Text>
-            <Text style={tw`text-xs text-gray-500`}>Across products</Text>
           </View>
-        </View>
+        ))}
       </View>
 
       {/* Category Distribution */}
@@ -884,7 +880,7 @@ export default function ReportsScreen({ navigation }: any) {
         {/* Header */}
         <LinearGradient
           colors={[tw.color("primary-400")!, tw.color("primary-600")!]}
-          style={tw`px-5 pt-14 pb-8 rounded-b-3xl`}
+          style={tw`px-5 pt-14 pb-6 rounded-b-3xl`}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
         >
@@ -905,8 +901,8 @@ export default function ReportsScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
 
-          {/* Tabs */}
-          <View style={[tw`bg-white/20 rounded-2xl p-1.5`, shadowStyles.soft]}>
+          {/* Tabs - Modern Design */}
+          <View style={[tw`bg-white rounded-xl p-1`, shadowStyles.soft]}>
             <View style={tw`flex-row`}>
               {[
                 {
@@ -914,42 +910,62 @@ export default function ReportsScreen({ navigation }: any) {
                   icon: "chart-box-outline",
                   label: "Overview",
                 },
-                { key: "products", icon: "tag-outline", label: "Products" },
-                { key: "trends", icon: "trending-up", label: "Trends" },
-              ].map((tab) => (
-                <TouchableOpacity
-                  key={tab.key}
-                  style={[
-                    tw`flex-1 py-2.5 rounded-xl items-center`,
-                    activeTab === tab.key && tw`bg-white`,
-                  ]}
-                  onPress={() => handleTabPress(tab.key as any)}
-                >
-                  <Icon
-                    name={tab.icon}
-                    size={18}
-                    color={
-                      activeTab === tab.key ? tw.color("primary-500") : "white"
-                    }
-                  />
-                  <Text
+                {
+                  key: "products",
+                  icon: "tag-outline",
+                  label: "Products",
+                },
+                {
+                  key: "trends",
+                  icon: "trending-up",
+                  label: "Trends",
+                },
+              ].map((tab) => {
+                const isActive = activeTab === tab.key;
+
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
                     style={[
-                      tw`text-xs font-semibold mt-1`,
-                      activeTab === tab.key
-                        ? tw`text-primary-600`
-                        : tw`text-white`,
+                      tw`flex-1 py-3 rounded-lg items-center`,
+                      isActive && [
+                        tw`bg-primary-50`,
+                        {
+                          borderBottomWidth: 2,
+                          borderBottomColor: tw.color("primary-500"),
+                        },
+                      ],
                     ]}
+                    onPress={() => handleTabPress(tab.key as any)}
                   >
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <View style={tw`flex-row items-center`}>
+                      <Icon
+                        name={tab.icon}
+                        size={20}
+                        color={
+                          isActive
+                            ? tw.color("primary-600")
+                            : tw.color("gray-500")
+                        }
+                      />
+                      <Text
+                        style={[
+                          tw`text-sm font-semibold ml-2`,
+                          isActive ? tw`text-primary-600` : tw`text-gray-500`,
+                        ]}
+                      >
+                        {tab.label}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
         </LinearGradient>
 
         {/* Content */}
-        <View style={tw`px-5 -mt-4`}>
+        <View style={tw`px-3 -mt-4`}>
           <Animated.View
             style={{
               opacity: fadeAnim,

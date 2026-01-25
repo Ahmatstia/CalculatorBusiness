@@ -284,51 +284,80 @@ export default function ModalCalculatorScreen({ navigation }: any) {
 
   // === KOMPONEN UI dengan TWRN ===
   const renderModeTabs = () => (
-    <View style={tw`px-5 mt-4 mb-3`}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={tw`flex-row gap-2`}>
+    <View style={tw`px-5 mt-4 mb-2`}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={tw`pb-1`}
+      >
+        <View style={tw`flex-row gap-4`}>
           {[
-            { id: "modal-to-unit", icon: "cash", label: "Modal → Unit" },
-            { id: "harga-to-modal", icon: "tag", label: "Harga → Modal" },
-            { id: "cek-untung", icon: "chart-line", label: "Cek Untung" },
-            { id: "analisis", icon: "calculator", label: "Cari Harga" },
-          ].map((tab) => (
-            <TouchableOpacity
-              key={tab.id}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setMode(tab.id as any);
-                reset();
-              }}
-              style={[
-                tw`px-4 py-3 rounded-2xl items-center`,
-                tw`${mode === tab.id ? "bg-primary-500" : "bg-white"}`,
-                shadowStyles.soft,
-              ]}
-            >
-              <Icon
-                name={tab.icon}
-                size={18}
-                color={mode === tab.id ? "white" : tw.color("gray-600")}
-                style={tw`mb-1`}
-              />
-              <Text
-                style={[
-                  tw`text-xs font-semibold`,
-                  mode === tab.id ? tw`text-white` : tw`text-gray-600`,
-                ]}
+            {
+              id: "modal-to-unit",
+              icon: "cash",
+              label: "Modal → Unit",
+            },
+            {
+              id: "harga-to-modal",
+              icon: "tag",
+              label: "Harga → Modal",
+            },
+            {
+              id: "cek-untung",
+              icon: "chart-line",
+              label: "Cek Untung",
+            },
+            {
+              id: "analisis",
+              icon: "calculator",
+              label: "Cari Harga",
+            },
+          ].map((tab) => {
+            const isActive = mode === tab.id;
+
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setMode(tab.id as any);
+                  reset();
+                }}
+                style={tw`items-center pb-2`}
               >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <View style={tw`flex-row items-center mb-1.5`}>
+                  <Icon
+                    name={tab.icon}
+                    size={16}
+                    color={
+                      isActive ? tw.color("primary-600") : tw.color("gray-500")
+                    }
+                    style={tw`mr-2`}
+                  />
+                  <Text
+                    style={[
+                      tw`text-sm font-semibold`,
+                      isActive ? tw`text-primary-600` : tw`text-gray-600`,
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
+                </View>
+
+                {/* Underline indicator */}
+                {isActive && (
+                  <View style={tw`w-full h-1 bg-primary-500 rounded-full`} />
+                )}
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </ScrollView>
     </View>
   );
 
   const renderModalToUnitModeSelector = () => (
-    <View style={tw`px-5 mb-5`}>
+    <View style={tw` mb-5`}>
       <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
         Pilihan Hitung:
       </Text>
@@ -385,7 +414,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
   );
 
   const renderCaraHitung = () => (
-    <View style={tw`px-5 mb-5`}>
+    <View style={tw` mb-5`}>
       <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
         Cara Hitung Untung:
       </Text>
@@ -443,7 +472,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       caraHitung === "dari-modal" ? [30, 50, 100] : [10, 20, 33];
 
     return (
-      <View style={tw`px-5 mb-5`}>
+      <View style={tw` mb-5`}>
         <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
           Target Untung (%):
         </Text>
@@ -526,7 +555,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           onChangeText={onChange}
           placeholder={placeholder}
           keyboardType="numeric"
-          style={tw`flex-1 bg-transparent text-base py-3 px-3`}
+          style={tw`flex-1 bg-transparent text-base`}
           underlineColorAndroid="transparent"
           activeUnderlineColor="transparent"
         />
@@ -1012,7 +1041,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           {/* HEADER */}
           <LinearGradient
             colors={[tw.color("primary-400")!, tw.color("primary-600")!]}
-            style={tw`px-5 pt-14 pb-8 rounded-b-3xl`}
+            style={tw`px-5 pt-18 pb-8 rounded-b-3xl`}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
           >
@@ -1045,27 +1074,104 @@ export default function ModalCalculatorScreen({ navigation }: any) {
 
           {/* TIPS SECTION */}
           {!result && (
-            <View style={tw`px-5 mt-4`}>
+            <View style={tw`px-5 mt-6`}>
               <View
                 style={[
-                  tw`bg-white rounded-2xl p-4`,
-                  shadowStyles.soft,
+                  tw`bg-white rounded-2xl p-5`,
+                  shadowStyles.medium,
                   tw`border border-gray-100`,
                 ]}
               >
-                <Text style={tw`text-sm font-semibold text-primary-600 mb-2`}>
-                  💡 Panduan Penggunaan:
-                </Text>
-                <Text style={tw`text-xs text-gray-600 leading-5`}>
-                  • <Text style={tw`font-semibold`}>Modal → Unit</Text>: Hitung
-                  berapa unit yang bisa diproduksi dari modal yang tersedia
-                  {"\n"}• <Text style={tw`font-semibold`}>Harga → Modal</Text>:
-                  Analisis modal dari harga jual di pasar{"\n"}•{" "}
-                  <Text style={tw`font-semibold`}>Cek Untung</Text>: Evaluasi
-                  keuntungan dari penjualan yang sudah berjalan{"\n"}•{" "}
-                  <Text style={tw`font-semibold`}>Cari Harga</Text>: Tentukan
-                  harga jual optimal berdasarkan target keuntungan
-                </Text>
+                {/* Header with badge */}
+                <View style={tw`flex-row items-center justify-between mb-4`}>
+                  <View style={tw`flex-row items-center`}>
+                    <View style={tw`bg-primary-500 p-2 rounded-lg`}>
+                      <Icon name="lightbulb-outline" size={18} color="white" />
+                    </View>
+                    <Text style={tw`text-lg font-bold text-gray-800 ml-3`}>
+                      Cara Menggunakan
+                    </Text>
+                  </View>
+                  <View style={tw`bg-primary-50 px-3 py-1 rounded-full`}>
+                    <Text style={tw`text-xs font-semibold text-primary-600`}>
+                      4 Tips
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Tips List - Fixed spacing */}
+                <View>
+                  {[
+                    {
+                      step: "01",
+                      title: "Modal → Unit",
+                      description:
+                        "Hitung berapa unit yang bisa diproduksi dari modal yang tersedia",
+                      color: "border-l-4 border-blue-500",
+                      isLast: false,
+                    },
+                    {
+                      step: "02",
+                      title: "Harga → Modal",
+                      description:
+                        "Analisis modal yang dibutuhkan dari harga jual di pasar",
+                      color: "border-l-4 border-emerald-500",
+                      isLast: false,
+                    },
+                    {
+                      step: "03",
+                      title: "Cek Untung",
+                      description:
+                        "Evaluasi keuntungan dari penjualan yang sudah berjalan",
+                      color: "border-l-4 border-green-500",
+                      isLast: false,
+                    },
+                    {
+                      step: "04",
+                      title: "Cari Harga",
+                      description:
+                        "Tentukan harga jual optimal berdasarkan target keuntungan",
+                      color: "border-l-4 border-amber-500",
+                      isLast: true,
+                    },
+                  ].map((tip) => (
+                    <View
+                      key={tip.step}
+                      style={[
+                        tw`${tip.color} pl-3`,
+                        !tip.isLast && tw`mb-3`, // Gunakan mb-3 sebagai pengganti space-y-3
+                      ]}
+                    >
+                      <View style={tw`flex-row items-start`}>
+                        <View
+                          style={tw`bg-gray-100 w-6 h-6 rounded-full items-center justify-center mr-3`}
+                        >
+                          <Text style={tw`text-xs font-bold text-gray-700`}>
+                            {tip.step}
+                          </Text>
+                        </View>
+                        <View style={tw`flex-1`}>
+                          <Text
+                            style={tw`text-sm font-semibold text-gray-800 mb-1`}
+                          >
+                            {tip.title}
+                          </Text>
+                          <Text style={tw`text-xs text-gray-600 leading-4`}>
+                            {tip.description}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+
+                {/* Footer Note */}
+                <View style={tw`mt-4 pt-4 border-t border-gray-100`}>
+                  <Text style={tw`text-xs text-center text-gray-500`}>
+                    Pilih mode sesuai kebutuhan Anda untuk perhitungan yang
+                    lebih akurat
+                  </Text>
+                </View>
               </View>
             </View>
           )}
