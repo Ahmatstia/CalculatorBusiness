@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   ScrollView,
@@ -39,7 +39,9 @@ export default function HomeScreen({ navigation }: any) {
     productsCount: 0,
     salesCount: 0,
   });
-  const [fadeAnim] = useState(new Animated.Value(0));
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
 
   const loadData = async () => {
     const [productsData, salesData, target] = await Promise.all([
@@ -52,7 +54,6 @@ export default function HomeScreen({ navigation }: any) {
     setSales(salesData);
     setMonthlyTarget(target);
 
-    // Calculate business stats
     const totalCapital =
       businessCalculations.calculateTotalCapital(productsData);
     const totalRevenue = businessCalculations.calculateTotalRevenue(
@@ -72,11 +73,18 @@ export default function HomeScreen({ navigation }: any) {
       salesCount: salesData.length,
     });
 
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 500,
-      useNativeDriver: true,
-    }).start();
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+    ]).start();
   };
 
   useEffect(() => {
@@ -124,19 +132,19 @@ export default function HomeScreen({ navigation }: any) {
     businessCalculations.getHealthScoreDescription(healthScore);
 
   const getHealthColor = () => {
-    if (healthScore >= 90) return "#22c55e"; // Excellent
-    if (healthScore >= 75) return "#10b981"; // Good
-    if (healthScore >= 60) return "#f59e0b"; // Fair
-    if (healthScore >= 40) return "#f97316"; // Needs Improvement
-    return "#ef4444"; // Poor
+    if (healthScore >= 90) return tw.color("success-500")!;
+    if (healthScore >= 75) return tw.color("success-400")!;
+    if (healthScore >= 60) return tw.color("warning-500")!;
+    if (healthScore >= 40) return tw.color("warning-600")!;
+    return tw.color("danger-500")!;
   };
 
   const getHealthIcon = () => {
-    if (healthScore >= 90) return "emoticon-happy-outline";
-    if (healthScore >= 75) return "emoticon-outline";
-    if (healthScore >= 60) return "emoticon-neutral-outline";
-    if (healthScore >= 40) return "emoticon-sad-outline";
-    return "emoticon-angry-outline";
+    if (healthScore >= 90) return "heart-circle-outline";
+    if (healthScore >= 75) return "heart-half-full";
+    if (healthScore >= 60) return "heart-outline";
+    if (healthScore >= 40) return "heart-broken-outline";
+    return "heart-off-outline";
   };
 
   const calculateDailyProgress = () => {
@@ -162,7 +170,6 @@ export default function HomeScreen({ navigation }: any) {
 
   const dailyProgress = calculateDailyProgress();
 
-  // Chart data for top selling products
   const topProducts = [...products]
     .sort((a, b) => {
       const salesA = sales
@@ -203,12 +210,12 @@ export default function HomeScreen({ navigation }: any) {
   const getProductIcon = (category: string) => {
     const icons: Record<string, string> = {
       food: "food",
-      drink: "cup",
-      dessert: "cake",
+      drink: "cup-water",
+      dessert: "cupcake",
       snack: "popcorn",
       bread: "bread-slice",
       coffee: "coffee",
-      default: "tag-outline",
+      default: "tag-heart-outline",
     };
     return icons[category] || icons.default;
   };
@@ -222,8 +229,8 @@ export default function HomeScreen({ navigation }: any) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={["#ec4899"]}
-            tintColor="#ec4899"
+            colors={[tw.color("primary-500")!]}
+            tintColor={tw.color("primary-500")}
             title="Pull to refresh..."
           />
         }
@@ -231,19 +238,24 @@ export default function HomeScreen({ navigation }: any) {
       >
         {/* Header dengan Gradient */}
         <LinearGradient
-          colors={["#ec4899", "#db2777"]}
-          style={tw`px-6 pt-12 pb-8 rounded-b-3xl`}
+          colors={[tw.color("primary-400")!, tw.color("primary-600")!]}
+          style={tw`px-5 pt-14 pb-8 rounded-b-3xl`}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          end={{ x: 1, y: 0 }}
         >
-          <Animated.View style={{ opacity: fadeAnim }}>
+          <Animated.View
+            style={{
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }}
+          >
             <View style={tw`flex-row justify-between items-center mb-6`}>
               <View>
                 <Text style={tw`text-2xl font-bold text-white mb-1`}>
                   Rachel's Hand
                 </Text>
-                <Text style={tw`text-pink-100 text-sm`}>
-                  Selamat datang kembali!
+                <Text style={tw`text-primary-100 text-sm`}>
+                  Dashboard Bisnis Anda
                 </Text>
               </View>
               <TouchableOpacity
@@ -255,15 +267,21 @@ export default function HomeScreen({ navigation }: any) {
             </View>
 
             {/* Business Health Card */}
-            <View style={[tw`bg-white rounded-2xl p-5`, shadowStyles.medium]}>
+            <View
+              style={[
+                tw`bg-white/95 rounded-3xl p-5`,
+                shadowStyles.medium,
+                { opacity: 0.95 },
+              ]}
+            >
               <View style={tw`flex-row items-center justify-between mb-4`}>
                 <View style={tw`flex-row items-center`}>
                   <View
-                    style={tw`w-10 h-10 bg-pink-50 rounded-xl items-center justify-center mr-3`}
+                    style={tw`w-12 h-12 bg-pink-50 rounded-2xl items-center justify-center mr-4`}
                   >
                     <Icon
                       name={getHealthIcon()}
-                      size={24}
+                      size={28}
                       color={getHealthColor()}
                     />
                   </View>
@@ -290,7 +308,7 @@ export default function HomeScreen({ navigation }: any) {
               </View>
 
               <View
-                style={tw`relative h-3 bg-gray-200 rounded-full overflow-hidden mb-2`}
+                style={tw`relative h-3 bg-gray-100 rounded-full overflow-hidden mb-3`}
               >
                 <Animated.View
                   style={[
@@ -303,7 +321,7 @@ export default function HomeScreen({ navigation }: any) {
                 />
               </View>
 
-              <View style={tw`flex-row justify-between`}>
+              <View style={tw`flex-row justify-between px-1`}>
                 <Text style={tw`text-xs text-gray-500`}>Kurang</Text>
                 <Text style={tw`text-xs text-gray-500`}>Cukup</Text>
                 <Text style={tw`text-xs text-gray-500`}>Baik</Text>
@@ -314,19 +332,22 @@ export default function HomeScreen({ navigation }: any) {
         </LinearGradient>
 
         {/* Quick Stats Grid */}
-        <View style={tw`px-6 -mt-4 mb-6`}>
+        <View style={tw`px-5 -mt-4 mb-6`}>
           <Animated.View
             style={[
               tw`flex-row flex-wrap justify-between`,
-              { opacity: fadeAnim },
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              },
             ]}
           >
             {[
               {
                 icon: "wallet-outline",
-                label: "Modal",
+                label: "Total Modal",
                 value: businessStats.totalCapital,
-                color: "#8b5cf6",
+                color: tw.color("violet-500")!,
                 bgColor: "bg-violet-50",
                 textColor: "text-violet-700",
               },
@@ -334,15 +355,15 @@ export default function HomeScreen({ navigation }: any) {
                 icon: "trending-up",
                 label: "Pendapatan",
                 value: businessStats.totalRevenue,
-                color: "#22c55e",
+                color: tw.color("success-500")!,
                 bgColor: "bg-green-50",
                 textColor: "text-green-700",
               },
               {
-                icon: "cash",
-                label: "Untung",
+                icon: "cash-multiple",
+                label: "Keuntungan",
                 value: businessStats.totalProfit,
-                color: "#f59e0b",
+                color: tw.color("warning-500")!,
                 bgColor: "bg-yellow-50",
                 textColor: "text-yellow-700",
               },
@@ -350,7 +371,7 @@ export default function HomeScreen({ navigation }: any) {
                 icon: "package-variant",
                 label: "Produk",
                 value: businessStats.productsCount,
-                color: "#3b82f6",
+                color: tw.color("info-500")!,
                 bgColor: "bg-blue-50",
                 textColor: "text-blue-700",
               },
@@ -361,34 +382,35 @@ export default function HomeScreen({ navigation }: any) {
                 onPress={() => {
                   if (index === 3) navigation.navigate("Products");
                 }}
+                activeOpacity={0.7}
               >
                 <View
                   style={[
                     tw`p-4 rounded-2xl`,
                     shadowStyles.soft,
-                    tw`${stat.bgColor}`,
+                    tw`${stat.bgColor} border border-white`,
                   ]}
                 >
-                  <View style={tw`flex-row items-center mb-2`}>
+                  <View style={tw`flex-row items-center mb-3`}>
                     <View
                       style={[
                         tw`w-10 h-10 rounded-xl items-center justify-center mr-3`,
-                        { backgroundColor: `${stat.color}20` },
+                        { backgroundColor: `${stat.color}15` },
                       ]}
                     >
                       <Icon name={stat.icon} size={20} color={stat.color} />
                     </View>
-                    <Text style={tw`text-sm font-medium ${stat.textColor}`}>
+                    <Text style={tw`text-sm font-semibold ${stat.textColor}`}>
                       {stat.label}
                     </Text>
                   </View>
-                  <Text style={tw`text-xl font-bold text-gray-800`}>
+                  <Text style={tw`text-xl font-bold text-gray-800 mb-1`}>
                     {index === 3
                       ? stat.value.toString()
                       : formatCompactCurrency(stat.value)}
                   </Text>
-                  <Text style={tw`text-xs text-gray-500 mt-1`}>
-                    {index !== 3 && `Detail: ${formatCurrency(stat.value)}`}
+                  <Text style={tw`text-xs text-gray-500`}>
+                    {index !== 3 && formatCurrency(stat.value)}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -397,9 +419,20 @@ export default function HomeScreen({ navigation }: any) {
         </View>
 
         {/* Monthly Target dengan Progress */}
-        <View style={tw`px-6 mb-6`}>
-          <Animated.View style={{ opacity: fadeAnim }}>
-            <View style={[tw`bg-white p-5 rounded-2xl`, shadowStyles.medium]}>
+        <View style={tw`px-5 mb-6`}>
+          <Animated.View
+            style={{
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }}
+          >
+            <View
+              style={[
+                tw`bg-white p-5 rounded-3xl`,
+                shadowStyles.medium,
+                tw`border border-gray-100`,
+              ]}
+            >
               <View style={tw`flex-row justify-between items-center mb-4`}>
                 <View>
                   <Text style={tw`text-lg font-bold text-gray-800`}>
@@ -410,7 +443,7 @@ export default function HomeScreen({ navigation }: any) {
                   </Text>
                 </View>
                 <View style={tw`items-end`}>
-                  <Text style={tw`text-2xl font-bold text-pink-500`}>
+                  <Text style={tw`text-2xl font-bold text-primary-500`}>
                     {Math.round(dailyProgress.progress * 100)}%
                   </Text>
                   <Text style={tw`text-xs text-gray-500`}>Terpenuhi</Text>
@@ -419,8 +452,12 @@ export default function HomeScreen({ navigation }: any) {
 
               <ProgressBar
                 progress={dailyProgress.progress}
-                color={dailyProgress.progress >= 1 ? "#22c55e" : "#ec4899"}
-                style={tw`h-3 rounded-full mb-4 bg-gray-200`}
+                color={
+                  dailyProgress.progress >= 1
+                    ? tw.color("success-500")!
+                    : tw.color("primary-500")!
+                }
+                style={tw`h-3 rounded-full mb-4 bg-gray-100`}
               />
 
               <View style={tw`flex-row justify-between items-center`}>
@@ -430,7 +467,11 @@ export default function HomeScreen({ navigation }: any) {
                     {formatCompactCurrency(dailyProgress.revenueToDate)}
                   </Text>
                 </View>
-                <Icon name="arrow-right" size={20} color="#9ca3af" />
+                <Icon
+                  name="arrow-right"
+                  size={20}
+                  color={tw.color("gray-400")!}
+                />
                 <View style={tw`items-end`}>
                   <Text style={tw`text-xs text-gray-500`}>Target</Text>
                   <Text style={tw`text-base font-bold text-gray-800`}>
@@ -440,20 +481,32 @@ export default function HomeScreen({ navigation }: any) {
               </View>
 
               {dailyProgress.progress < 1 && (
-                <View style={tw`mt-4 p-3 bg-yellow-50 rounded-xl`}>
-                  <Text style={tw`text-xs text-yellow-800 font-medium mb-1`}>
-                    📈 Perlu{" "}
-                    {formatCompactCurrency(
-                      dailyProgress.targetToDate - dailyProgress.revenueToDate,
-                    )}{" "}
-                    lagi
-                  </Text>
-                  <Text style={tw`text-xs text-gray-700`}>
-                    Rata-rata Rp{" "}
+                <View
+                  style={tw`mt-4 p-3 bg-yellow-50 rounded-xl border border-yellow-100`}
+                >
+                  <View style={tw`flex-row items-center`}>
+                    <Icon
+                      name="lightbulb-on-outline"
+                      size={16}
+                      color={tw.color("yellow-700")!}
+                    />
+                    <Text
+                      style={tw`text-xs text-yellow-800 font-semibold ml-2`}
+                    >
+                      Perlu{" "}
+                      {formatCompactCurrency(
+                        dailyProgress.targetToDate -
+                          dailyProgress.revenueToDate,
+                      )}{" "}
+                      lagi
+                    </Text>
+                  </View>
+                  <Text style={tw`text-xs text-gray-600 mt-1`}>
+                    Rata-rata{" "}
                     {formatCompactCurrency(
                       (dailyProgress.targetToDate -
                         dailyProgress.revenueToDate) /
-                        dailyProgress.remainingDays,
+                        Math.max(dailyProgress.remainingDays, 1),
                     )}
                     /hari
                   </Text>
@@ -465,9 +518,20 @@ export default function HomeScreen({ navigation }: any) {
 
         {/* Top Products Chart */}
         {chartData.length > 0 && (
-          <View style={tw`px-6 mb-6`}>
-            <Animated.View style={{ opacity: fadeAnim }}>
-              <View style={[tw`bg-white p-5 rounded-2xl`, shadowStyles.medium]}>
+          <View style={tw`px-5 mb-6`}>
+            <Animated.View
+              style={{
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              }}
+            >
+              <View
+                style={[
+                  tw`bg-white p-5 rounded-3xl`,
+                  shadowStyles.medium,
+                  tw`border border-gray-100`,
+                ]}
+              >
                 <View style={tw`flex-row justify-between items-center mb-4`}>
                   <Text style={tw`text-lg font-bold text-gray-800`}>
                     Produk Terlaris
@@ -476,16 +540,22 @@ export default function HomeScreen({ navigation }: any) {
                     style={tw`flex-row items-center`}
                     onPress={() => navigation.navigate("Products")}
                   >
-                    <Text style={tw`text-pink-500 text-sm font-medium mr-1`}>
+                    <Text
+                      style={tw`text-primary-500 text-sm font-semibold mr-1`}
+                    >
                       Lihat Semua
                     </Text>
-                    <Icon name="chevron-right" size={16} color="#ec4899" />
+                    <Icon
+                      name="chevron-right"
+                      size={16}
+                      color={tw.color("primary-500")!}
+                    />
                   </TouchableOpacity>
                 </View>
 
                 <VictoryChart
                   theme={VictoryTheme.material}
-                  width={width - 48}
+                  width={width - 40}
                   height={200}
                   domainPadding={{ x: 30 }}
                   padding={{ top: 20, bottom: 50, left: 50, right: 20 }}
@@ -496,24 +566,25 @@ export default function HomeScreen({ navigation }: any) {
                       data: {
                         fill: ({ datum }) =>
                           datum.y === Math.max(...chartData.map((d) => d.y))
-                            ? "#ec4899"
-                            : "#fbcfe8",
-                        width: 24,
+                            ? tw.color("primary-500")!
+                            : tw.color("primary-200")!,
+                        width: 28,
                       },
                     }}
-                    cornerRadius={{ top: 6 }}
+                    cornerRadius={{ top: 8 }}
                     animate={{
-                      duration: 1000,
+                      duration: 800,
                       onLoad: { duration: 500 },
                     }}
                   />
                   <VictoryAxis
                     style={{
-                      axis: { stroke: "#e5e7eb" },
+                      axis: { stroke: tw.color("gray-200")! },
                       tickLabels: {
-                        fontSize: 10,
-                        padding: 8,
-                        fill: "#6b7280",
+                        fontSize: 11,
+                        padding: 10,
+                        fill: tw.color("gray-600")!,
+                        fontWeight: "500",
                       },
                     }}
                     tickFormat={(tick, index) =>
@@ -523,29 +594,29 @@ export default function HomeScreen({ navigation }: any) {
                   <VictoryAxis
                     dependentAxis
                     style={{
-                      axis: { stroke: "#e5e7eb" },
+                      axis: { stroke: tw.color("gray-200")! },
                       tickLabels: {
                         fontSize: 10,
                         padding: 5,
-                        fill: "#6b7280",
+                        fill: tw.color("gray-600")!,
                       },
                     }}
                     tickFormat={(tick) => `${tick} unit`}
                   />
                 </VictoryChart>
 
-                <View style={tw`mt-4 flex-row flex-wrap gap-2`}>
+                <View style={tw`mt-4 flex-row flex-wrap gap-3`}>
                   {chartData.map((item, index) => (
                     <View key={index} style={tw`flex-row items-center`}>
                       <View
                         style={[
-                          tw`w-3 h-3 rounded-full mr-1`,
+                          tw`w-3 h-3 rounded-full mr-2`,
                           item.y === Math.max(...chartData.map((d) => d.y))
-                            ? tw`bg-pink-500`
-                            : tw`bg-pink-300`,
+                            ? tw`bg-primary-500`
+                            : tw`bg-primary-300`,
                         ]}
                       />
-                      <Text style={tw`text-xs text-gray-600`}>
+                      <Text style={tw`text-xs text-gray-600 font-medium`}>
                         {item.label}: {item.y} unit
                       </Text>
                     </View>
@@ -558,9 +629,20 @@ export default function HomeScreen({ navigation }: any) {
 
         {/* Recent Products */}
         {products.length > 0 && (
-          <View style={tw`px-6 mb-6`}>
-            <Animated.View style={{ opacity: fadeAnim }}>
-              <View style={[tw`bg-white p-5 rounded-2xl`, shadowStyles.medium]}>
+          <View style={tw`px-5 mb-6`}>
+            <Animated.View
+              style={{
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              }}
+            >
+              <View
+                style={[
+                  tw`bg-white p-5 rounded-3xl`,
+                  shadowStyles.medium,
+                  tw`border border-gray-100`,
+                ]}
+              >
                 <View style={tw`flex-row justify-between items-center mb-4`}>
                   <Text style={tw`text-lg font-bold text-gray-800`}>
                     Produk Terbaru
@@ -588,29 +670,41 @@ export default function HomeScreen({ navigation }: any) {
                           productId: product.id,
                         })
                       }
+                      activeOpacity={0.7}
                     >
                       <View
-                        style={tw`w-12 h-12 bg-pink-50 rounded-xl items-center justify-center mr-4`}
+                        style={tw`w-12 h-12 bg-primary-50 rounded-2xl items-center justify-center mr-4`}
                       >
                         <Icon
                           name={getProductIcon(product.category)}
                           size={22}
-                          color="#ec4899"
+                          color={tw.color("primary-500")!}
                         />
                       </View>
                       <View style={tw`flex-1`}>
-                        <Text style={tw`font-semibold text-gray-800 mb-1`}>
+                        <Text
+                          style={tw`font-semibold text-gray-800 mb-1`}
+                          numberOfLines={1}
+                        >
                           {product.name}
                         </Text>
                         <View style={tw`flex-row items-center`}>
-                          <View style={tw`flex-row items-center mr-3`}>
-                            <Icon name="sale" size={14} color="#6b7280" />
+                          <View style={tw`flex-row items-center mr-4`}>
+                            <Icon
+                              name="chart-bar"
+                              size={14}
+                              color={tw.color("gray-500")!}
+                            />
                             <Text style={tw`text-xs text-gray-600 ml-1`}>
                               {totalSold} terjual
                             </Text>
                           </View>
                           <View style={tw`flex-row items-center`}>
-                            <Icon name="tag" size={14} color="#6b7280" />
+                            <Icon
+                              name="tag-outline"
+                              size={14}
+                              color={tw.color("gray-500")!}
+                            />
                             <Text style={tw`text-xs text-gray-600 ml-1`}>
                               {formatCompactCurrency(product.sellingPrice)}
                             </Text>
@@ -620,25 +714,25 @@ export default function HomeScreen({ navigation }: any) {
                       <View style={tw`items-end`}>
                         <View
                           style={[
-                            tw`px-2 py-1 rounded-full`,
+                            tw`px-3 py-1.5 rounded-full`,
                             product.margin >= 40
-                              ? tw`bg-green-100`
+                              ? tw`bg-success-100 border border-success-200`
                               : product.margin >= 25
-                                ? tw`bg-yellow-100`
-                                : tw`bg-red-100`,
+                                ? tw`bg-warning-100 border border-warning-200`
+                                : tw`bg-danger-100 border border-danger-200`,
                           ]}
                         >
                           <Text
                             style={[
                               tw`text-xs font-semibold`,
                               product.margin >= 40
-                                ? tw`text-green-700`
+                                ? tw`text-success-700`
                                 : product.margin >= 25
-                                  ? tw`text-yellow-700`
-                                  : tw`text-red-700`,
+                                  ? tw`text-warning-700`
+                                  : tw`text-danger-700`,
                             ]}
                           >
-                            {product.margin.toFixed(0)}% margin
+                            {product.margin.toFixed(0)}%
                           </Text>
                         </View>
                         <Text style={tw`text-xs text-gray-500 mt-2`}>
@@ -654,10 +748,16 @@ export default function HomeScreen({ navigation }: any) {
                     style={tw`mt-4 pt-4 border-t border-gray-100 flex-row items-center justify-center`}
                     onPress={() => navigation.navigate("Products")}
                   >
-                    <Text style={tw`text-pink-500 font-medium text-sm mr-1`}>
+                    <Text
+                      style={tw`text-primary-500 font-semibold text-sm mr-1`}
+                    >
                       Lihat {products.length - 3} produk lainnya
                     </Text>
-                    <Icon name="chevron-right" size={16} color="#ec4899" />
+                    <Icon
+                      name="chevron-right"
+                      size={16}
+                      color={tw.color("primary-500")!}
+                    />
                   </TouchableOpacity>
                 )}
               </View>
@@ -665,39 +765,44 @@ export default function HomeScreen({ navigation }: any) {
           </View>
         )}
 
-        {/* Quick Actions dengan Grid yang Rapi */}
-        <View style={tw`px-6 mb-8`}>
-          <Animated.View style={{ opacity: fadeAnim }}>
+        {/* Quick Actions */}
+        <View style={tw`px-5 mb-8`}>
+          <Animated.View
+            style={{
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }}
+          >
             <Text style={tw`text-lg font-bold text-gray-800 mb-4`}>
-              Cepat & Mudah
+              Aksi Cepat
             </Text>
             <View style={tw`flex-row flex-wrap justify-between`}>
               {[
                 {
                   icon: "plus-circle",
                   label: "Tambah Produk",
-                  color: "#ec4899",
+                  color: tw.color("primary-500")!,
                   screen: "AddProduct",
-                  bgColor: "bg-pink-50",
+                  bgColor: "bg-primary-50",
                 },
                 {
                   icon: "cart-plus",
                   label: "Catat Penjualan",
-                  color: "#22c55e",
+                  color: tw.color("success-500")!,
                   screen: "AddSale",
-                  bgColor: "bg-green-50",
+                  bgColor: "bg-success-50",
                 },
                 {
                   icon: "chart-line",
                   label: "Analisis",
-                  color: "#3b82f6",
+                  color: tw.color("info-500")!,
                   screen: "Analytics",
                   bgColor: "bg-blue-50",
                 },
                 {
                   icon: "calculator-variant",
                   label: "Kalkulator",
-                  color: "#f59e0b",
+                  color: tw.color("warning-500")!,
                   screen: "Calculator",
                   bgColor: "bg-yellow-50",
                 },
@@ -706,12 +811,13 @@ export default function HomeScreen({ navigation }: any) {
                   key={index}
                   style={tw`w-[48%] mb-3`}
                   onPress={() => navigation.navigate(action.screen)}
+                  activeOpacity={0.7}
                 >
                   <View
                     style={[
                       tw`p-4 rounded-2xl items-center`,
                       shadowStyles.soft,
-                      tw`${action.bgColor}`,
+                      tw`${action.bgColor} border border-white`,
                     ]}
                   >
                     <View
@@ -720,10 +826,10 @@ export default function HomeScreen({ navigation }: any) {
                         { backgroundColor: `${action.color}20` },
                       ]}
                     >
-                      <Icon name={action.icon} size={24} color={action.color} />
+                      <Icon name={action.icon} size={26} color={action.color} />
                     </View>
                     <Text
-                      style={tw`text-center font-medium text-gray-800 mb-1`}
+                      style={tw`text-center font-semibold text-gray-800 mb-1`}
                     >
                       {action.label}
                     </Text>
@@ -739,18 +845,28 @@ export default function HomeScreen({ navigation }: any) {
 
         {/* Empty State untuk First Time User */}
         {products.length === 0 && (
-          <View style={tw`px-6 mb-10`}>
+          <View style={tw`px-5 mb-10`}>
             <Animated.View
-              style={[tw`items-center py-10`, { opacity: fadeAnim }]}
+              style={[
+                tw`items-center py-10`,
+                {
+                  opacity: fadeAnim,
+                  transform: [{ scale: fadeAnim }],
+                },
+              ]}
             >
               <View
                 style={[
-                  tw`w-32 h-32 rounded-full items-center justify-center mb-6`,
+                  tw`w-32 h-32 rounded-3xl items-center justify-center mb-6`,
                   shadowStyles.medium,
-                  { backgroundColor: "#fce7f3" },
+                  { backgroundColor: tw.color("primary-50")! },
                 ]}
               >
-                <Icon name="clipboard-text-outline" size={48} color="#ec4899" />
+                <Icon
+                  name="clipboard-text-outline"
+                  size={48}
+                  color={tw.color("primary-500")!}
+                />
               </View>
               <Text
                 style={tw`text-2xl font-bold text-gray-800 mb-3 text-center`}
@@ -768,9 +884,10 @@ export default function HomeScreen({ navigation }: any) {
                 style={[
                   tw`px-8 py-4 rounded-2xl flex-row items-center`,
                   shadowStyles.medium,
-                  tw`bg-pink-500`,
+                  tw`bg-primary-500`,
                 ]}
                 onPress={() => navigation.navigate("AddProduct")}
+                activeOpacity={0.8}
               >
                 <Icon name="plus" size={20} color="white" />
                 <Text style={tw`text-white font-bold ml-2`}>
@@ -781,7 +898,7 @@ export default function HomeScreen({ navigation }: any) {
                 style={tw`mt-4`}
                 onPress={() => navigation.navigate("Calculator")}
               >
-                <Text style={tw`text-pink-500 font-medium text-sm`}>
+                <Text style={tw`text-primary-500 font-semibold text-sm`}>
                   Atau coba kalkulator modal dulu →
                 </Text>
               </TouchableOpacity>
@@ -790,7 +907,7 @@ export default function HomeScreen({ navigation }: any) {
         )}
 
         {/* Footer */}
-        <View style={tw`px-6 pt-4 border-t border-gray-200`}>
+        <View style={tw`px-5 pt-4 border-t border-gray-200`}>
           <View style={tw`flex-row justify-between items-center`}>
             <View>
               <Text style={tw`text-xs text-gray-500`}>Rachel's Hand v1.0</Text>
@@ -799,7 +916,11 @@ export default function HomeScreen({ navigation }: any) {
               </Text>
             </View>
             <View style={tw`flex-row items-center`}>
-              <Icon name="shield-check-outline" size={14} color="#10b981" />
+              <Icon
+                name="shield-check-outline"
+                size={14}
+                color={tw.color("success-500")!}
+              />
               <Text style={tw`text-xs text-green-600 ml-1`}>
                 Data tersimpan lokal
               </Text>
@@ -810,16 +931,27 @@ export default function HomeScreen({ navigation }: any) {
 
       {/* Floating Action Button untuk Add Sale */}
       {products.length > 0 && (
-        <TouchableOpacity
+        <Animated.View
           style={[
-            tw`absolute bottom-6 right-6 w-16 h-16 rounded-full items-center justify-center`,
-            shadowStyles.hard,
-            tw`bg-pink-500`,
+            tw`absolute bottom-6 right-5`,
+            {
+              opacity: fadeAnim,
+              transform: [{ scale: fadeAnim }],
+            },
           ]}
-          onPress={() => navigation.navigate("AddSale")}
         >
-          <Icon name="cart-plus" size={24} color="white" />
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              tw`w-16 h-16 rounded-full items-center justify-center`,
+              shadowStyles.hard,
+              tw`bg-primary-500`,
+            ]}
+            onPress={() => navigation.navigate("AddSale")}
+            activeOpacity={0.8}
+          >
+            <Icon name="cart-plus" size={26} color="white" />
+          </TouchableOpacity>
+        </Animated.View>
       )}
     </SafeAreaView>
   );

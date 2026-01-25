@@ -91,10 +91,14 @@ export const tw = create({
       // Blue variants
       "blue-50": "#EFF6FF",
       "blue-100": "#DBEAFE",
-      "blue-800": "#1E40AF",
+      "blue-200": "#BFDBFE",
+      "blue-300": "#93C5FD",
+      "blue-400": "#60A5FA",
       "blue-500": "#3B82F6",
       "blue-600": "#2563EB",
       "blue-700": "#1D4ED8",
+      "blue-800": "#1E40AF",
+      "blue-900": "#1E3A8A",
 
       // Gray variants
       "gray-50": "#F9FAFB",
@@ -109,47 +113,94 @@ export const tw = create({
       "gray-900": "#111827",
 
       // Green variants
-      "green-100": "#D1FAE5",
       "green-50": "#ECFDF5",
-      "green-800": "#065F46",
+      "green-100": "#D1FAE5",
+      "green-200": "#A7F3D0",
+      "green-300": "#6EE7B7",
+      "green-400": "#34D399",
       "green-500": "#10B981",
       "green-600": "#059669",
       "green-700": "#047857",
+      "green-800": "#065F46",
+      "green-900": "#064E3B",
 
       // Red variants
+      "red-50": "#FEF2F2",
+      "red-100": "#FEE2E2",
+      "red-200": "#FECACA",
+      "red-300": "#FCA5A5",
+      "red-400": "#F87171",
       "red-500": "#EF4444",
       "red-600": "#DC2626",
       "red-700": "#B91C1C",
-      "red-50": "#FEF2F2",
-      "red-100": "#FEE2E2",
+      "red-800": "#991B1B",
+      "red-900": "#7F1D1D",
 
       // Yellow variants
       "yellow-50": "#FFFBEB",
       "yellow-100": "#FEF3C7",
+      "yellow-200": "#FDE68A",
+      "yellow-300": "#FCD34D",
+      "yellow-400": "#FBBF24",
+      "yellow-500": "#F59E0B",
+      "yellow-600": "#D97706",
       "yellow-700": "#B45309",
       "yellow-800": "#92400E",
+      "yellow-900": "#78350F",
 
       // Orange variants
       "orange-50": "#FFF7ED",
       "orange-100": "#FFEDD5",
+      "orange-200": "#FED7AA",
+      "orange-300": "#FDBA74",
+      "orange-400": "#FB923C",
+      "orange-500": "#F97316",
+      "orange-600": "#EA580C",
       "orange-700": "#C2410C",
       "orange-800": "#9A3412",
+      "orange-900": "#7C2D12",
 
       //pink variants
       "pink-50": "#FDF2F8",
       "pink-100": "#FCE7F3",
-      "pink-700": "#BE185D",
-      "pink-800": "#9D174D",
+      "pink-200": "#FBCFE8",
+      "pink-300": "#F9A8D4",
+      "pink-400": "#F472B6",
       "pink-500": "#EC4899",
       "pink-600": "#DB2777",
+      "pink-700": "#BE185D",
+      "pink-800": "#9D174D",
+      "pink-900": "#831843",
 
       // violet variants
       "violet-50": "#F5F3FF",
       "violet-100": "#EDE9FE",
-      "violet-700": "#7C3AED",
-      "violet-800": "#6D28D9",
+      "violet-200": "#DDD6FE",
+      "violet-300": "#C4B5FD",
+      "violet-400": "#A78BFA",
       "violet-500": "#8B5CF6",
       "violet-600": "#7C3AED",
+      "violet-700": "#7C3AED",
+      "violet-800": "#6D28D9",
+      "violet-900": "#5B21B6",
+
+      // cyan variants
+      "cyan-50": "#ECFEFF",
+      "cyan-100": "#CFFAFE",
+      "cyan-200": "#A5F3FC",
+      "cyan-300": "#67E8F9",
+      "cyan-400": "#22D3EE",
+      "cyan-500": "#06B6D4",
+      "cyan-600": "#0891B2",
+      "cyan-700": "#0E7490",
+      "cyan-800": "#155E75",
+      "cyan-900": "#164E63",
+
+      // Additional custom colors
+      "semi-transparent-white": "rgba(255, 255, 255, 0.6)",
+
+      "backdrop-blur-sm": "rgba(255, 255, 255, 0.3)",
+      transparent: "transparent",
 
       // For gradients and accents
       "light-pink": "#FCE7F3",
@@ -157,6 +208,8 @@ export const tw = create({
       "light-blue": "#E0F2FE",
       "light-green": "#D1FAE5",
       "light-yellow": "#FEF3C7",
+      "light-orange": "#FFF7ED",
+      "light-cyan": "#ECFEFF",
 
       // Social colors
       instagram: "#E4405F",
@@ -167,9 +220,28 @@ export const tw = create({
     extend: {
       // Custom spacing jika diperlukan
       spacing: {
-        "18": "4.5rem",
-        "88": "22rem",
-        "128": "32rem",
+        "0.5": "2px",
+        "1": "4px",
+        "1.5": "6px",
+        "2": "8px",
+        "2.5": "10px",
+        "3": "12px",
+        "3.5": "14px",
+        "4": "16px",
+        "5": "20px",
+        "6": "24px",
+        "7": "28px",
+        "8": "32px",
+        "9": "36px",
+        "10": "40px",
+        "11": "44px",
+        "12": "48px",
+        "14": "56px",
+        "16": "64px",
+        "20": "80px",
+        "24": "96px",
+        "28": "112px",
+        "32": "128px",
       },
       borderRadius: {
         "4xl": "2rem",

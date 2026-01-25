@@ -11,6 +11,10 @@ import {
 import { TextInput, Snackbar } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
+
+import { tw } from "../utils/twConfig";
+import { shadowStyles } from "../utils/twConfig";
 import { businessCalculations } from "../utils/businessCalculations";
 
 export default function ModalCalculatorScreen({ navigation }: any) {
@@ -58,7 +62,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     return parseInt(numeric).toLocaleString("id-ID");
   };
 
-  // PERBAIKAN: Validasi input sebelum hitung
+  // Validasi input
   const validateInputs = (): boolean => {
     const modalTotal = parseAngka(inputs.modalTotal);
     const modalPerUnit = parseAngka(inputs.modalPerUnit);
@@ -135,12 +139,10 @@ export default function ModalCalculatorScreen({ navigation }: any) {
   const hitung = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    // Validasi manual terlebih dahulu
     if (!validateInputs()) {
       return;
     }
 
-    // Validasi menggunakan businessCalculations
     const validation = businessCalculations.validateCalculatorInputs(
       mode,
       inputs,
@@ -163,7 +165,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       const unit = parseInt(inputs.unit) || 1;
       const targetPersen = parseFloat(targetUntung);
 
-      // Mode 1: Modal → Unit
       if (mode === "modal-to-unit") {
         const resultCalc = businessCalculations.calculateModalToUnit(
           modalTotal,
@@ -174,7 +175,6 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           modalToUnitMode === "modal-dibutuhkan" ? unit : undefined,
         );
 
-        // PERBAIKAN: Tambahkan validasi hasil
         if (
           resultCalc.modalPerUnit <= 0 &&
           caraHitung === "dari-harga" &&
@@ -192,10 +192,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           targetPersen: targetUntung,
           caraHitung,
         });
-      }
-
-      // Mode 2: Harga → Modal
-      else if (mode === "harga-to-modal") {
+      } else if (mode === "harga-to-modal") {
         const resultCalc = businessCalculations.calculateHargaToModal(
           hargaJual,
           targetPersen,
@@ -209,10 +206,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           targetPersen: targetUntung,
           caraHitung,
         });
-      }
-
-      // Mode 3: Cek Untung
-      else if (mode === "cek-untung") {
+      } else if (mode === "cek-untung") {
         const modalInput = {
           total: modalTotal > 0 ? modalTotal : undefined,
           perUnit: modalPerUnit > 0 ? modalPerUnit : undefined,
@@ -228,10 +222,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           type: "cek-untung",
           ...resultCalc,
         });
-      }
-
-      // Mode 4: Analisis (Cari harga)
-      else if (mode === "analisis") {
+      } else if (mode === "analisis") {
         const modalInput = {
           total: modalTotal > 0 ? modalTotal : undefined,
           perUnit: modalPerUnit > 0 ? modalPerUnit : undefined,
@@ -291,51 +282,196 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     }
   };
 
-  // PERBAIKAN: Fungsi render persen untung dengan validasi
+  // === KOMPONEN UI dengan TWRN ===
+  const renderModeTabs = () => (
+    <View style={tw`px-5 mt-4 mb-3`}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View style={tw`flex-row gap-2`}>
+          {[
+            { id: "modal-to-unit", icon: "cash", label: "Modal → Unit" },
+            { id: "harga-to-modal", icon: "tag", label: "Harga → Modal" },
+            { id: "cek-untung", icon: "chart-line", label: "Cek Untung" },
+            { id: "analisis", icon: "calculator", label: "Cari Harga" },
+          ].map((tab) => (
+            <TouchableOpacity
+              key={tab.id}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setMode(tab.id as any);
+                reset();
+              }}
+              style={[
+                tw`px-4 py-3 rounded-2xl items-center`,
+                tw`${mode === tab.id ? "bg-primary-500" : "bg-white"}`,
+                shadowStyles.soft,
+              ]}
+            >
+              <Icon
+                name={tab.icon}
+                size={18}
+                color={mode === tab.id ? "white" : tw.color("gray-600")}
+                style={tw`mb-1`}
+              />
+              <Text
+                style={[
+                  tw`text-xs font-semibold`,
+                  mode === tab.id ? tw`text-white` : tw`text-gray-600`,
+                ]}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+
+  const renderModalToUnitModeSelector = () => (
+    <View style={tw`px-5 mb-5`}>
+      <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
+        Pilihan Hitung:
+      </Text>
+      <View style={tw`flex-row gap-3`}>
+        <TouchableOpacity
+          onPress={() => setModalToUnitMode("unit-didapat")}
+          style={[
+            tw`flex-1 p-4 rounded-2xl border`,
+            modalToUnitMode === "unit-didapat"
+              ? tw`bg-primary-50 border-primary-300`
+              : tw`bg-white border-gray-200`,
+          ]}
+        >
+          <Text
+            style={[
+              tw`text-sm font-semibold mb-1`,
+              modalToUnitMode === "unit-didapat"
+                ? tw`text-primary-700`
+                : tw`text-gray-600`,
+            ]}
+          >
+            Unit dari Modal
+          </Text>
+          <Text style={tw`text-xs text-gray-500`}>
+            "Modal 500rb → Berapa unit?"
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setModalToUnitMode("modal-dibutuhkan")}
+          style={[
+            tw`flex-1 p-4 rounded-2xl border`,
+            modalToUnitMode === "modal-dibutuhkan"
+              ? tw`bg-primary-50 border-primary-300`
+              : tw`bg-white border-gray-200`,
+          ]}
+        >
+          <Text
+            style={[
+              tw`text-sm font-semibold mb-1`,
+              modalToUnitMode === "modal-dibutuhkan"
+                ? tw`text-primary-700`
+                : tw`text-gray-600`,
+            ]}
+          >
+            Modal dari Unit
+          </Text>
+          <Text style={tw`text-xs text-gray-500`}>
+            "Mau 100 unit → Butuh modal?"
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  const renderCaraHitung = () => (
+    <View style={tw`px-5 mb-5`}>
+      <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
+        Cara Hitung Untung:
+      </Text>
+      <View style={tw`flex-row gap-3`}>
+        <TouchableOpacity
+          onPress={() => setCaraHitung("dari-modal")}
+          style={[
+            tw`flex-1 p-4 rounded-2xl border`,
+            caraHitung === "dari-modal"
+              ? tw`bg-blue-50 border-blue-300`
+              : tw`bg-white border-gray-200`,
+          ]}
+        >
+          <Text
+            style={[
+              tw`text-sm font-semibold mb-1`,
+              caraHitung === "dari-modal"
+                ? tw`text-blue-700`
+                : tw`text-gray-600`,
+            ]}
+          >
+            Dari Modal
+          </Text>
+          <Text style={tw`text-xs text-gray-500`}>Modal 10k → 50% → 15k</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setCaraHitung("dari-harga")}
+          style={[
+            tw`flex-1 p-4 rounded-2xl border`,
+            caraHitung === "dari-harga"
+              ? tw`bg-blue-50 border-blue-300`
+              : tw`bg-white border-gray-200`,
+          ]}
+        >
+          <Text
+            style={[
+              tw`text-sm font-semibold mb-1`,
+              caraHitung === "dari-harga"
+                ? tw`text-blue-700`
+                : tw`text-gray-600`,
+            ]}
+          >
+            Dari Harga
+          </Text>
+          <Text style={tw`text-xs text-gray-500`}>Harga 15k → 33% → 10k</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
   const renderPersenUntung = () => {
-    // PERBAIKAN: Batas maksimum yang sesuai
     const maxPersen = caraHitung === "dari-modal" ? 1000 : 99.99;
     const quickOptions =
       caraHitung === "dari-modal" ? [30, 50, 100] : [10, 20, 33];
 
     return (
-      <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
-        <Text
-          style={{
-            fontSize: 14,
-            fontWeight: "500",
-            color: "#555",
-            marginBottom: 8,
-          }}
-        >
+      <View style={tw`px-5 mb-5`}>
+        <Text style={tw`text-sm font-semibold text-gray-700 mb-3`}>
           Target Untung (%):
         </Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={tw`flex-row gap-2 mb-2`}>
           {quickOptions.map((persen) => (
             <TouchableOpacity
               key={persen}
               onPress={() => setTargetUntung(persen.toString())}
-              style={{
-                flex: 1,
-                padding: 10,
-                borderRadius: 8,
-                backgroundColor:
-                  targetUntung === persen.toString() ? "#3A7CFF" : "#F0F0F0",
-                alignItems: "center",
-              }}
+              style={[
+                tw`flex-1 py-2.5 rounded-xl`,
+                targetUntung === persen.toString()
+                  ? tw`bg-primary-500`
+                  : tw`bg-gray-100`,
+              ]}
             >
               <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: "600",
-                  color: targetUntung === persen.toString() ? "white" : "#666",
-                }}
+                style={[
+                  tw`text-sm font-semibold text-center`,
+                  targetUntung === persen.toString()
+                    ? tw`text-white`
+                    : tw`text-gray-600`,
+                ]}
               >
                 {persen}%
               </Text>
             </TouchableOpacity>
           ))}
-          <View style={{ width: 70 }}>
+          <View style={tw`w-20`}>
             <TextInput
               value={targetUntung}
               onChangeText={(text) => {
@@ -350,14 +486,8 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               }}
               placeholder="%"
               keyboardType="numeric"
-              style={{
-                backgroundColor: "#F0F0F0",
-                borderRadius: 8,
-                paddingHorizontal: 10,
-                paddingVertical: 8,
-                textAlign: "center",
-                fontSize: 14,
-              }}
+              style={tw`bg-gray-100 rounded-xl px-3 py-2 text-center text-sm`}
+              underlineColorAndroid="transparent"
               onBlur={() => {
                 if (!targetUntung) {
                   setTargetUntung("50");
@@ -366,205 +496,13 @@ export default function ModalCalculatorScreen({ navigation }: any) {
             />
           </View>
         </View>
-        <Text style={{ fontSize: 11, color: "#888", marginTop: 4 }}>
+        <Text style={tw`text-xs text-gray-500`}>
           Maks: {maxPersen}%{" "}
           {caraHitung === "dari-harga" ? "(margin)" : "(markup)"}
         </Text>
       </View>
     );
   };
-
-  // === KOMPONEN UI MINIMALIS ===
-  const renderModeTabs = () => (
-    <View style={{ paddingHorizontal: 16, marginTop: 16, marginBottom: 8 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          {[
-            { id: "modal-to-unit", icon: "cash", label: "Modal → Unit" },
-            { id: "harga-to-modal", icon: "tag", label: "Harga → Modal" },
-            { id: "cek-untung", icon: "chart-line", label: "Cek Untung" },
-            { id: "analisis", icon: "calculator", label: "Cari Harga" },
-          ].map((tab) => (
-            <TouchableOpacity
-              key={tab.id}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setMode(tab.id as any);
-                reset();
-              }}
-              style={{
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-                borderRadius: 20,
-                backgroundColor: mode === tab.id ? "#3A7CFF" : "#F5F5F5",
-                minWidth: 100,
-                alignItems: "center",
-              }}
-            >
-              <Icon
-                name={tab.icon}
-                size={18}
-                color={mode === tab.id ? "white" : "#666"}
-                style={{ marginBottom: 4 }}
-              />
-              <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: "600",
-                  color: mode === tab.id ? "white" : "#666",
-                }}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </ScrollView>
-    </View>
-  );
-
-  const renderModalToUnitModeSelector = () => (
-    <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
-      <Text
-        style={{
-          fontSize: 14,
-          fontWeight: "500",
-          color: "#555",
-          marginBottom: 8,
-        }}
-      >
-        Pilihan Hitung:
-      </Text>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <TouchableOpacity
-          onPress={() => setModalToUnitMode("unit-didapat")}
-          style={{
-            flex: 1,
-            padding: 12,
-            borderRadius: 10,
-            backgroundColor:
-              modalToUnitMode === "unit-didapat" ? "#E8F4FF" : "#F5F5F5",
-            borderWidth: 1,
-            borderColor:
-              modalToUnitMode === "unit-didapat" ? "#3A7CFF" : "#DDD",
-            alignItems: "center",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 12,
-              fontWeight: "600",
-              color: modalToUnitMode === "unit-didapat" ? "#3A7CFF" : "#666",
-            }}
-          >
-            Unit dari Modal
-          </Text>
-          <Text style={{ fontSize: 10, color: "#888", marginTop: 2 }}>
-            "Modal 500rb → Berapa unit?"
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => setModalToUnitMode("modal-dibutuhkan")}
-          style={{
-            flex: 1,
-            padding: 12,
-            borderRadius: 10,
-            backgroundColor:
-              modalToUnitMode === "modal-dibutuhkan" ? "#E8F4FF" : "#F5F5F5",
-            borderWidth: 1,
-            borderColor:
-              modalToUnitMode === "modal-dibutuhkan" ? "#3A7CFF" : "#DDD",
-            alignItems: "center",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 12,
-              fontWeight: "600",
-              color:
-                modalToUnitMode === "modal-dibutuhkan" ? "#3A7CFF" : "#666",
-            }}
-          >
-            Modal dari Unit
-          </Text>
-          <Text style={{ fontSize: 10, color: "#888", marginTop: 2 }}>
-            "Mau 100 unit → Butuh modal?"
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-
-  const renderCaraHitung = () => (
-    <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
-      <Text
-        style={{
-          fontSize: 14,
-          fontWeight: "500",
-          color: "#555",
-          marginBottom: 8,
-        }}
-      >
-        Cara Hitung Untung:
-      </Text>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <TouchableOpacity
-          onPress={() => setCaraHitung("dari-modal")}
-          style={{
-            flex: 1,
-            padding: 12,
-            borderRadius: 10,
-            backgroundColor:
-              caraHitung === "dari-modal" ? "#E8F4FF" : "#F5F5F5",
-            borderWidth: 1,
-            borderColor: caraHitung === "dari-modal" ? "#3A7CFF" : "#DDD",
-            alignItems: "center",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 12,
-              fontWeight: "600",
-              color: caraHitung === "dari-modal" ? "#3A7CFF" : "#666",
-            }}
-          >
-            Dari Modal
-          </Text>
-          <Text style={{ fontSize: 10, color: "#888", marginTop: 2 }}>
-            Modal 10k → 50% → 15k
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => setCaraHitung("dari-harga")}
-          style={{
-            flex: 1,
-            padding: 12,
-            borderRadius: 10,
-            backgroundColor:
-              caraHitung === "dari-harga" ? "#E8F4FF" : "#F5F5F5",
-            borderWidth: 1,
-            borderColor: caraHitung === "dari-harga" ? "#3A7CFF" : "#DDD",
-            alignItems: "center",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 12,
-              fontWeight: "600",
-              color: caraHitung === "dari-harga" ? "#3A7CFF" : "#666",
-            }}
-          >
-            Dari Harga
-          </Text>
-          <Text style={{ fontSize: 10, color: "#888", marginTop: 2 }}>
-            Harga 15k → 33% → 10k
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
 
   const renderInput = (
     label: string,
@@ -574,53 +512,31 @@ export default function ModalCalculatorScreen({ navigation }: any) {
     placeholder: string,
     helper?: string,
   ) => (
-    <View style={{ marginBottom: 16 }}>
-      <Text
-        style={{
-          fontSize: 14,
-          fontWeight: "500",
-          color: "#555",
-          marginBottom: 6,
-        }}
-      >
-        {label}
-      </Text>
+    <View style={tw`mb-4`}>
+      <Text style={tw`text-sm font-semibold text-gray-700 mb-2`}>{label}</Text>
       <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          backgroundColor: "#F9F9F9",
-          borderRadius: 10,
-          borderWidth: 1,
-          borderColor: "#E0E0E0",
-        }}
+        style={[
+          tw`flex-row items-center bg-white rounded-xl border border-gray-200`,
+          shadowStyles.soft,
+        ]}
       >
-        <Text style={{ color: "#666", marginHorizontal: 12 }}>{prefix}</Text>
+        <Text style={tw`text-gray-600 ml-4 font-medium`}>{prefix}</Text>
         <TextInput
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}
           keyboardType="numeric"
-          style={{
-            flex: 1,
-            backgroundColor: "transparent",
-            fontSize: 15,
-            paddingVertical: 12,
-          }}
-          underlineColor="transparent"
+          style={tw`flex-1 bg-transparent text-base py-3 px-3`}
+          underlineColorAndroid="transparent"
           activeUnderlineColor="transparent"
         />
       </View>
-      {helper && (
-        <Text style={{ fontSize: 11, color: "#888", marginTop: 4 }}>
-          {helper}
-        </Text>
-      )}
+      {helper && <Text style={tw`text-xs text-gray-500 mt-1`}>{helper}</Text>}
     </View>
   );
 
   const renderForm = () => (
-    <View style={{ paddingHorizontal: 16 }}>
+    <View style={tw`px-5`}>
       {/* MODAL → UNIT */}
       {mode === "modal-to-unit" && (
         <>
@@ -697,19 +613,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       {/* CEK UNTUNG */}
       {mode === "cek-untung" && (
         <>
-          <View style={{ marginBottom: 16 }}>
-            <Text
-              style={{
-                fontSize: 14,
-                fontWeight: "500",
-                color: "#555",
-                marginBottom: 6,
-              }}
-            >
+          <View style={tw`mb-4`}>
+            <Text style={tw`text-sm font-semibold text-gray-700 mb-2`}>
               Input Modal (Pilih Salah Satu):
             </Text>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}>
+            <View style={tw`flex-row gap-3`}>
+              <View style={tw`flex-1`}>
                 {renderInput(
                   "Modal Total",
                   inputs.modalTotal,
@@ -719,7 +628,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                   "",
                 )}
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={tw`flex-1`}>
                 {renderInput(
                   "Modal per Unit",
                   inputs.modalPerUnit,
@@ -754,19 +663,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       {/* ANALISIS */}
       {mode === "analisis" && (
         <>
-          <View style={{ marginBottom: 16 }}>
-            <Text
-              style={{
-                fontSize: 14,
-                fontWeight: "500",
-                color: "#555",
-                marginBottom: 6,
-              }}
-            >
+          <View style={tw`mb-4`}>
+            <Text style={tw`text-sm font-semibold text-gray-700 mb-2`}>
               Input Modal (Pilih Salah Satu):
             </Text>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}>
+            <View style={tw`flex-row gap-3`}>
+              <View style={tw`flex-1`}>
                 {renderInput(
                   "Modal Total",
                   inputs.modalTotal,
@@ -776,7 +678,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                   "",
                 )}
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={tw`flex-1`}>
                 {renderInput(
                   "Modal per Unit",
                   inputs.modalPerUnit,
@@ -814,15 +716,13 @@ export default function ModalCalculatorScreen({ navigation }: any) {
       <TouchableOpacity
         onPress={hitung}
         disabled={loading}
-        style={{
-          backgroundColor: loading ? "#93C5FD" : "#3A7CFF",
-          borderRadius: 12,
-          padding: 16,
-          alignItems: "center",
-          marginTop: 8,
-        }}
+        style={[
+          tw`py-4 rounded-2xl items-center mt-2 mb-6`,
+          shadowStyles.medium,
+          loading ? tw`bg-primary-300` : tw`bg-primary-500`,
+        ]}
       >
-        <Text style={{ color: "white", fontSize: 16, fontWeight: "600" }}>
+        <Text style={tw`text-white text-base font-bold`}>
           {loading ? "Menghitung..." : "Hitung"}
         </Text>
       </TouchableOpacity>
@@ -832,110 +732,35 @@ export default function ModalCalculatorScreen({ navigation }: any) {
   const renderResult = () => {
     if (!result) return null;
 
-    const ResultItem = ({ label, value, color = "#333" }: any) => (
+    const ResultItem = ({ label, value, color = "gray-800" }: any) => (
       <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          paddingVertical: 10,
-          borderBottomWidth: 1,
-          borderBottomColor: "#EEE",
-        }}
+        style={tw`flex-row justify-between items-center py-3 border-b border-gray-100`}
       >
-        <Text style={{ fontSize: 14, color: "#666" }}>{label}</Text>
-        <Text style={{ fontSize: 14, fontWeight: "600", color }}>{value}</Text>
+        <Text style={tw`text-sm text-gray-600`}>{label}</Text>
+        <Text style={tw`text-sm font-semibold text-${color}`}>{value}</Text>
       </View>
     );
 
     return (
-      <View style={{ paddingHorizontal: 16, marginTop: 24 }}>
+      <View style={tw`px-5 mt-4 mb-6`}>
         <View
-          style={{
-            backgroundColor: "#F9F9F9",
-            borderRadius: 12,
-            padding: 16,
-            borderWidth: 1,
-            borderColor: "#E0E0E0",
-          }}
+          style={[
+            tw`bg-white rounded-3xl p-5`,
+            shadowStyles.medium,
+            tw`border border-gray-100`,
+          ]}
         >
-          {/* HEADER */}
-          <View
-            style={{
-              paddingHorizontal: 20,
-              marginBottom: 20,
-              alignItems: "center",
-            }}
-          >
-            <View
-              style={{
-                backgroundColor: "#FFFFFF",
-                borderRadius: 20,
-                padding: 24,
-                width: "100%",
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.08,
-                shadowRadius: 8,
-                elevation: 6,
-                borderWidth: 1,
-                borderColor: "#F1F5F9",
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 12,
-                }}
-              >
-                <Icon name="calculator" size={28} color="#4F46E5" />
-                <Text
-                  style={{
-                    fontSize: 24,
-                    fontWeight: "800",
-                    color: "#1E293B",
-                    marginLeft: 12,
-                  }}
-                >
-                  Kalkulator Bisnis
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: "#64748B",
-                  lineHeight: 20,
-                }}
-              >
-                Hitung modal, untung, dan harga jual optimal dengan analisis
-                yang akurat untuk pengambilan keputusan bisnis yang lebih baik.
-              </Text>
-            </View>
-          </View>
-
           {/* MODAL → UNIT RESULT */}
           {result.type === "modal-to-unit" &&
             result.mode === "unit-didapat" && (
               <>
                 <View
-                  style={{
-                    backgroundColor: "#E8F4FF",
-                    borderRadius: 8,
-                    padding: 12,
-                    marginBottom: 16,
-                  }}
+                  style={tw`bg-primary-50 rounded-xl p-4 mb-4 border border-primary-100`}
                 >
-                  <Text
-                    style={{
-                      fontSize: 14,
-                      fontWeight: "600",
-                      color: "#3A7CFF",
-                      marginBottom: 4,
-                    }}
-                  >
+                  <Text style={tw`text-sm font-semibold text-primary-700 mb-1`}>
                     Ringkasan:
                   </Text>
-                  <Text style={{ fontSize: 13, color: "#555" }}>
+                  <Text style={tw`text-sm text-gray-700`}>
                     Dengan modal Rp {formatAngka(parseAngka(inputs.modalTotal))}
                     , bisa produksi {formatAngka(result.unitDapat)} unit.
                   </Text>
@@ -951,12 +776,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                 <ResultItem
                   label="Untung per unit"
                   value={`Rp ${formatAngka(result.untungPerUnit)}`}
-                  color="#10B981"
+                  color="success-600"
                 />
                 <ResultItem
                   label="Total untung"
                   value={`Rp ${formatAngka(result.totalUntung)}`}
-                  color="#10B981"
+                  color="success-600"
                 />
                 <ResultItem
                   label="Sisa modal"
@@ -969,24 +794,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
             result.mode === "modal-dibutuhkan" && (
               <>
                 <View
-                  style={{
-                    backgroundColor: "#E8F4FF",
-                    borderRadius: 8,
-                    padding: 12,
-                    marginBottom: 16,
-                  }}
+                  style={tw`bg-primary-50 rounded-xl p-4 mb-4 border border-primary-100`}
                 >
-                  <Text
-                    style={{
-                      fontSize: 14,
-                      fontWeight: "600",
-                      color: "#3A7CFF",
-                      marginBottom: 4,
-                    }}
-                  >
+                  <Text style={tw`text-sm font-semibold text-primary-700 mb-1`}>
                     Ringkasan:
                   </Text>
-                  <Text style={{ fontSize: 13, color: "#555" }}>
+                  <Text style={tw`text-sm text-gray-700`}>
                     Untuk {formatAngka(parseAngka(inputs.unit))} unit, butuh
                     modal Rp {formatAngka(result.modalDibutuhkan)}.
                   </Text>
@@ -994,7 +807,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                 <ResultItem
                   label="Modal dibutuhkan"
                   value={`Rp ${formatAngka(result.modalDibutuhkan)}`}
-                  color="#3A7CFF"
+                  color="primary-600"
                 />
                 <ResultItem
                   label="Modal per unit"
@@ -1003,12 +816,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                 <ResultItem
                   label="Untung per unit"
                   value={`Rp ${formatAngka(result.untungPerUnit)}`}
-                  color="#10B981"
+                  color="success-600"
                 />
                 <ResultItem
                   label="Total untung"
                   value={`Rp ${formatAngka(result.totalUntung)}`}
-                  color="#10B981"
+                  color="success-600"
                 />
               </>
             )}
@@ -1023,7 +836,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               <ResultItem
                 label="Untung per unit"
                 value={`Rp ${formatAngka(result.untungPerUnit)}`}
-                color="#10B981"
+                color="success-600"
               />
               {result.unitDapat && (
                 <>
@@ -1034,7 +847,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                   <ResultItem
                     label="Total untung"
                     value={`Rp ${formatAngka(result.totalUntung)}`}
-                    color="#10B981"
+                    color="success-600"
                   />
                   <ResultItem
                     label="Sisa modal"
@@ -1049,25 +862,24 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           {result.type === "cek-untung" && (
             <>
               <View
-                style={{
-                  backgroundColor:
-                    result.status === "untung" ? "#D1FAE5" : "#FEE2E2",
-                  borderRadius: 8,
-                  padding: 12,
-                  marginBottom: 16,
-                  alignItems: "center",
-                }}
+                style={[
+                  tw`rounded-xl p-4 mb-4 border items-center`,
+                  result.status === "untung"
+                    ? tw`bg-success-50 border-success-200`
+                    : tw`bg-danger-50 border-danger-200`,
+                ]}
               >
                 <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "700",
-                    color: result.status === "untung" ? "#059669" : "#DC2626",
-                  }}
+                  style={[
+                    tw`text-base font-bold mb-1`,
+                    result.status === "untung"
+                      ? tw`text-success-700`
+                      : tw`text-danger-700`,
+                  ]}
                 >
                   {result.status === "untung" ? "UNTUNG" : "RUGI"}
                 </Text>
-                <Text style={{ fontSize: 14, color: "#666", marginTop: 2 }}>
+                <Text style={tw`text-sm text-gray-700`}>
                   {result.status === "untung"
                     ? `Total: Rp ${formatAngka(result.totalUntung)}`
                     : `Total: -Rp ${formatAngka(Math.abs(result.totalUntung))}`}
@@ -1080,22 +892,30 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               <ResultItem
                 label="Untung per unit"
                 value={`Rp ${formatAngka(result.untungPerUnit)}`}
-                color={result.status === "untung" ? "#10B981" : "#DC2626"}
+                color={
+                  result.status === "untung" ? "success-600" : "danger-600"
+                }
               />
               <ResultItem
                 label="Untung dari modal"
                 value={`${result.persenDariModal}%`}
-                color={result.status === "untung" ? "#10B981" : "#DC2626"}
+                color={
+                  result.status === "untung" ? "success-600" : "danger-600"
+                }
               />
               <ResultItem
                 label="Untung dari harga"
                 value={`${result.persenDariHarga}%`}
-                color={result.status === "untung" ? "#10B981" : "#DC2626"}
+                color={
+                  result.status === "untung" ? "success-600" : "danger-600"
+                }
               />
               <ResultItem
                 label="Level untung"
                 value={result.levelUntung}
-                color={result.status === "untung" ? "#10B981" : "#DC2626"}
+                color={
+                  result.status === "untung" ? "success-600" : "danger-600"
+                }
               />
             </>
           )}
@@ -1104,30 +924,15 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           {result.type === "analisis" && (
             <>
               <View
-                style={{
-                  backgroundColor: "#F0F7FF",
-                  borderRadius: 8,
-                  padding: 16,
-                  marginBottom: 16,
-                  alignItems: "center",
-                }}
+                style={tw`bg-primary-50 rounded-xl p-5 mb-4 border border-primary-100 items-center`}
               >
-                <Text
-                  style={{
-                    fontSize: 15,
-                    fontWeight: "600",
-                    color: "#3A7CFF",
-                    marginBottom: 4,
-                  }}
-                >
+                <Text style={tw`text-sm font-semibold text-primary-700 mb-2`}>
                   Harga Rekomendasi
                 </Text>
-                <Text
-                  style={{ fontSize: 24, fontWeight: "700", color: "#333" }}
-                >
+                <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
                   Rp {formatAngka(result.hargaRekomendasi)}
                 </Text>
-                <Text style={{ fontSize: 12, color: "#666" }}>
+                <Text style={tw`text-xs text-gray-600`}>
                   per unit • Target {result.targetPersen}%
                 </Text>
               </View>
@@ -1138,12 +943,12 @@ export default function ModalCalculatorScreen({ navigation }: any) {
               <ResultItem
                 label="Untung per unit"
                 value={`Rp ${formatAngka(result.untungPerUnit)}`}
-                color="#10B981"
+                color="success-600"
               />
               <ResultItem
                 label="Total untung"
                 value={`Rp ${formatAngka(result.totalUntung)}`}
-                color="#10B981"
+                color="success-600"
               />
               <ResultItem
                 label="Margin aktual"
@@ -1157,7 +962,7 @@ export default function ModalCalculatorScreen({ navigation }: any) {
           )}
 
           {/* ACTION BUTTONS */}
-          <View style={{ flexDirection: "row", gap: 12, marginTop: 20 }}>
+          <View style={tw`flex-row gap-3 mt-6`}>
             <TouchableOpacity
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -1166,31 +971,24 @@ export default function ModalCalculatorScreen({ navigation }: any) {
                   mode: result.type,
                 });
               }}
-              style={{
-                flex: 1,
-                backgroundColor: "#3A7CFF",
-                borderRadius: 8,
-                padding: 12,
-                alignItems: "center",
-              }}
+              style={[
+                tw`flex-1 py-3 rounded-xl`,
+                shadowStyles.soft,
+                tw`bg-primary-500`,
+              ]}
             >
-              <Text style={{ color: "white", fontSize: 14, fontWeight: "600" }}>
+              <Text style={tw`text-white text-center font-semibold`}>
                 Simpan
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={reset}
-              style={{
-                flex: 1,
-                backgroundColor: "white",
-                borderRadius: 8,
-                padding: 12,
-                alignItems: "center",
-                borderWidth: 1,
-                borderColor: "#E0E0E0",
-              }}
+              style={[
+                tw`flex-1 py-3 rounded-xl bg-white border border-gray-200`,
+                shadowStyles.soft,
+              ]}
             >
-              <Text style={{ color: "#666", fontSize: 14, fontWeight: "600" }}>
+              <Text style={tw`text-gray-700 text-center font-semibold`}>
                 Hitung Lagi
               </Text>
             </TouchableOpacity>
@@ -1201,71 +999,40 @@ export default function ModalCalculatorScreen({ navigation }: any) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
+    <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
+        style={tw`flex-1`}
       >
         <ScrollView
-          style={{ flex: 1 }}
+          style={tw`flex-1`}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingVertical: 16 }}
+          contentContainerStyle={tw`pb-6`}
         >
           {/* HEADER */}
-          <View
-            style={{
-              paddingHorizontal: 20,
-              marginBottom: 10,
-              marginTop: 10,
-              alignItems: "center",
-            }}
+          <LinearGradient
+            colors={[tw.color("primary-400")!, tw.color("primary-600")!]}
+            style={tw`px-5 pt-14 pb-8 rounded-b-3xl`}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
           >
-            <View
-              style={{
-                backgroundColor: "#FFFFFF",
-                borderRadius: 20,
-                padding: 24,
-                width: "100%",
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.08,
-                shadowRadius: 8,
-                elevation: 6,
-                borderWidth: 1,
-                borderColor: "#F1F5F9",
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 12,
-                }}
-              >
-                <Icon name="calculator" size={28} color="#4F46E5" />
-                <Text
-                  style={{
-                    fontSize: 24,
-                    fontWeight: "800",
-                    color: "#1E293B",
-                    marginLeft: 12,
-                  }}
-                >
+            <View style={tw`flex-row justify-between items-center mb-4`}>
+              <View>
+                <Text style={tw`text-2xl font-bold text-white mb-1`}>
                   Kalkulator Bisnis
                 </Text>
+                <Text style={tw`text-primary-100 text-sm`}>
+                  Hitung modal, untung, dan harga optimal
+                </Text>
               </View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: "#64748B",
-                  lineHeight: 20,
-                }}
+              <TouchableOpacity
+                style={tw`w-10 h-10 bg-white/20 rounded-full items-center justify-center`}
+                onPress={() => navigation.goBack()}
               >
-                Hitung modal, untung, dan harga jual optimal dengan analisis
-                yang akurat untuk pengambilan keputusan bisnis yang lebih baik.
-              </Text>
+                <Icon name="arrow-left" size={20} color="white" />
+              </TouchableOpacity>
             </View>
-          </View>
+          </LinearGradient>
 
           {/* MODE TABS */}
           {renderModeTabs()}
@@ -1278,33 +1045,26 @@ export default function ModalCalculatorScreen({ navigation }: any) {
 
           {/* TIPS SECTION */}
           {!result && (
-            <View style={{ paddingHorizontal: 16, marginTop: 32 }}>
+            <View style={tw`px-5 mt-4`}>
               <View
-                style={{
-                  backgroundColor: "#F8FAFC",
-                  borderRadius: 8,
-                  padding: 12,
-                }}
+                style={[
+                  tw`bg-white rounded-2xl p-4`,
+                  shadowStyles.soft,
+                  tw`border border-gray-100`,
+                ]}
               >
-                <Text
-                  style={{
-                    fontSize: 14,
-                    fontWeight: "600",
-                    color: "#3A7CFF",
-                    marginBottom: 8,
-                  }}
-                >
-                  💡 Panduan:
+                <Text style={tw`text-sm font-semibold text-primary-600 mb-2`}>
+                  💡 Panduan Penggunaan:
                 </Text>
-                <Text style={{ fontSize: 12, color: "#666", lineHeight: 18 }}>
-                  • <Text style={{ fontWeight: "500" }}>Modal → Unit</Text>:
-                  Hitung produksi dari modal{"\n"}•{" "}
-                  <Text style={{ fontWeight: "500" }}>Harga → Modal</Text>:
-                  Analisis harga pasar{"\n"}•{" "}
-                  <Text style={{ fontWeight: "500" }}>Cek Untung</Text>:
-                  Evaluasi bisnis yang sudah jalan{"\n"}•{" "}
-                  <Text style={{ fontWeight: "500" }}>Cari Harga</Text>:
-                  Tentukan harga jual yang optimal
+                <Text style={tw`text-xs text-gray-600 leading-5`}>
+                  • <Text style={tw`font-semibold`}>Modal → Unit</Text>: Hitung
+                  berapa unit yang bisa diproduksi dari modal yang tersedia
+                  {"\n"}• <Text style={tw`font-semibold`}>Harga → Modal</Text>:
+                  Analisis modal dari harga jual di pasar{"\n"}•{" "}
+                  <Text style={tw`font-semibold`}>Cek Untung</Text>: Evaluasi
+                  keuntungan dari penjualan yang sudah berjalan{"\n"}•{" "}
+                  <Text style={tw`font-semibold`}>Cari Harga</Text>: Tentukan
+                  harga jual optimal berdasarkan target keuntungan
                 </Text>
               </View>
             </View>
@@ -1316,9 +1076,9 @@ export default function ModalCalculatorScreen({ navigation }: any) {
         visible={snackbar.visible}
         onDismiss={() => setSnackbar({ ...snackbar, visible: false })}
         duration={2000}
-        style={{ backgroundColor: "#333", marginHorizontal: 16 }}
+        style={[tw`bg-gray-800 mx-5 rounded-xl`, shadowStyles.medium]}
       >
-        <Text style={{ color: "white" }}>{snackbar.message}</Text>
+        <Text style={tw`text-white`}>{snackbar.message}</Text>
       </Snackbar>
     </SafeAreaView>
   );

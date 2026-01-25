@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   ScrollView,
@@ -6,20 +6,22 @@ import {
   TouchableOpacity,
   Dimensions,
   Alert,
+  SafeAreaView,
+  Animated,
 } from "react-native";
-import { Card, SegmentedButtons, Button, DataTable } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import {
   VictoryLine,
   VictoryChart,
   VictoryTheme,
   VictoryAxis,
-  VictoryTooltip,
-  VictoryVoronoiContainer,
   VictoryPie,
 } from "victory-native";
+import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { tw } from "../utils/twConfig";
+import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";
 import { businessCalculations } from "../utils/businessCalculations";
 import { Product, SaleRecord } from "../types";
@@ -36,9 +38,10 @@ interface ChartDataPoint {
 interface CategoryData {
   category: string;
   sales: number;
+  color: string;
 }
 
-export default function ReportsScreen() {
+export default function ReportsScreen({ navigation }: any) {
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [timeRange, setTimeRange] = useState<"week" | "month" | "year">(
@@ -47,19 +50,47 @@ export default function ReportsScreen() {
   const [chartType, setChartType] = useState<"revenue" | "profit" | "units">(
     "revenue",
   );
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState<
+    "overview" | "products" | "trends"
+  >("overview");
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Animations
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(20)).current;
 
   useEffect(() => {
     loadData();
   }, []);
 
   const loadData = async () => {
-    const [productsData, salesData] = await Promise.all([
-      storage.getProducts(),
-      storage.getSales(),
-    ]);
-    setProducts(productsData);
-    setSales(salesData);
+    try {
+      setIsLoading(true);
+      const [productsData, salesData] = await Promise.all([
+        storage.getProducts(),
+        storage.getSales(),
+      ]);
+      setProducts(productsData);
+      setSales(salesData);
+
+      // Animate in
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } catch (error) {
+      Alert.alert("Error", "Gagal memuat data laporan");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const getSalesData = () => {
@@ -116,7 +147,6 @@ export default function ReportsScreen() {
     return Object.entries(salesByDate)
       .map(([date, value]) => ({ date, value }))
       .sort((a, b) => {
-        // Parse tanggal untuk sorting
         try {
           const dateA = new Date(a.date.split(" ").reverse().join(" "));
           const dateB = new Date(b.date.split(" ").reverse().join(" "));
@@ -132,7 +162,18 @@ export default function ReportsScreen() {
       ...Array.from(new Set(products.map((p) => p.category))),
     ];
 
-    return categories.map((category) => {
+    const colors = [
+      tw.color("violet-500")!,
+      tw.color("primary-500")!,
+      tw.color("blue-500")!,
+      tw.color("success-500")!,
+      tw.color("warning-500")!,
+      tw.color("orange-500")!,
+      tw.color("cyan-500")!,
+      tw.color("danger-500")!,
+    ];
+
+    return categories.map((category, index) => {
       const categoryProducts = products.filter((p) => p.category === category);
       const categoryProductIds = categoryProducts.map((p) => p.id);
       const categorySales = getSalesData().filter((s) =>
@@ -142,6 +183,7 @@ export default function ReportsScreen() {
       return {
         category: String(category),
         sales: categorySales,
+        color: colors[index % colors.length],
       };
     });
   };
@@ -161,6 +203,7 @@ export default function ReportsScreen() {
       (sum, sale) => sum + sale.quantity,
       0,
     );
+    const totalProducts = products.length;
 
     const avgProfitMargin =
       products.length > 0
@@ -178,6 +221,7 @@ export default function ReportsScreen() {
       totalRevenue,
       totalProfit,
       totalUnits,
+      totalProducts,
       avgProfitMargin,
       bestProduct,
     };
@@ -187,7 +231,36 @@ export default function ReportsScreen() {
   const chartData = getChartData();
   const categoryData = getCategoryData();
 
+  const formatCurrency = (amount: number) => {
+    return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+  };
+
+  const formatCompactCurrency = (amount: number) => {
+    if (amount >= 1000000) {
+      return `Rp ${(amount / 1000000).toFixed(1)}jt`;
+    } else if (amount >= 1000) {
+      return `Rp ${Math.round(amount / 1000)}rb`;
+    }
+    return `Rp ${Math.round(amount)}`;
+  };
+
+  const handleTabPress = (tab: "overview" | "products" | "trends") => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setActiveTab(tab);
+  };
+
+  const handleTimeRangeChange = (range: "week" | "month" | "year") => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setTimeRange(range);
+  };
+
+  const handleChartTypeChange = (type: "revenue" | "profit" | "units") => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setChartType(type);
+  };
+
   const exportData = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const data = {
       products,
       sales: getSalesData(),
@@ -195,310 +268,800 @@ export default function ReportsScreen() {
       generatedAt: new Date().toISOString(),
     };
 
-    Alert.alert("Export Data", "Data berhasil disiapkan untuk export", [
+    Alert.alert("Export Data", "Data laporan siap untuk disimpan", [
       { text: "Batal", style: "cancel" },
       {
         text: "Simpan",
         onPress: () => {
-          // In a real app, you would save this to a file
           console.log("Exporting data:", data);
+          Alert.alert("Success", "Data berhasil dieksport");
         },
       },
     ]);
   };
 
-  // Ambil warna dari tw config dengan fallback (versi sederhana)
-  const getColor = (colorName: string) => {
-    switch (colorName) {
-      case "rachel-purple":
-        return "#7B61FF";
-      case "rachel-peach":
-        return "#FF9E7D";
-      case "rachel-green":
-        return "#4CD964";
-      case "rachel-blue":
-        return "#5AC8FA";
-      case "rachel-orange":
-        return "#FF9500";
-      case "rachel-yellow":
-        return "#FFCC00";
-      case "rachel-pink":
-        return "#FF2D55";
-      default:
-        return "#7B61FF";
-    }
+  const refreshData = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    loadData();
   };
 
-  // Data untuk VictoryPie dengan nilai default yang aman
-  const safeCategoryData = categoryData.map((item) => ({
-    ...item,
-    category: String(item.category || "other"),
-  }));
+  // Fungsi untuk mendapatkan target sales yang sudah dicapai
+  const getSalesProgress = (product: Product) => {
+    const productSales = sales.filter((s) => s.productId === product.id);
+    const unitsSold = productSales.reduce(
+      (sum, sale) => sum + sale.quantity,
+      0,
+    );
+    const progress =
+      product.targetSales > 0 ? (unitsSold / product.targetSales) * 100 : 0;
 
-  // VictoryPie color scale dengan fallback
-  const pieColorScale = [
-    getColor("rachel-purple"),
-    getColor("rachel-peach"),
-    getColor("rachel-green"),
-    getColor("rachel-blue"),
-    getColor("rachel-orange"),
-  ];
+    return {
+      unitsSold,
+      progress: Math.min(progress, 100),
+      target: product.targetSales,
+    };
+  };
 
-  return (
-    <ScrollView style={tw`flex-1 bg-gray-50`}>
-      <View style={tw`p-4`}>
-        <Text style={tw`text-2xl font-bold text-rachel-purple mb-6`}>
-          Reports & Analytics
-        </Text>
+  // Get correct icon for category
+  const getCategoryIcon = (category: string) => {
+    const icons: Record<string, string> = {
+      food: "food",
+      drink: "cup-water",
+      dessert: "cupcake",
+      snack: "popcorn",
+      bread: "bread-slice",
+      coffee: "coffee",
+      cake: "cake",
+      tea: "tea",
+      juice: "bottle-soda",
+      milk: "cup",
+      water: "water",
+      default: "tag-outline",
+    };
+    return icons[category.toLowerCase()] || icons.default;
+  };
 
-        {/* Time Range Selector */}
-        <Card style={tw`mb-4`}>
-          <Card.Content>
-            <SegmentedButtons
-              value={timeRange}
-              onValueChange={(value) =>
-                setTimeRange(value as "week" | "month" | "year")
-              }
-              buttons={[
-                { value: "week", label: "7 Hari" },
-                { value: "month", label: "30 Hari" },
-                { value: "year", label: "1 Tahun" },
-              ]}
-            />
-          </Card.Content>
-        </Card>
-
-        {/* Summary Cards */}
-        <View style={tw`flex-row flex-wrap justify-between mb-4`}>
-          <Card style={tw`mb-3 w-[48%]`}>
-            <Card.Content style={tw`items-center`}>
-              <Text style={tw`text-2xl font-bold text-rachel-purple`}>
-                Rp {summary.totalRevenue.toLocaleString("id-ID")}
+  // === RENDER FUNCTIONS ===
+  const renderOverviewTab = () => (
+    <Animated.View
+      style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
+    >
+      {/* Summary Cards Grid */}
+      <View style={tw`flex-row flex-wrap justify-between mb-4`}>
+        <View style={tw`w-[48%] mb-3`}>
+          <View
+            style={[
+              tw`bg-white rounded-2xl p-4`,
+              shadowStyles.medium,
+              tw`border border-white`,
+            ]}
+          >
+            <View style={tw`flex-row items-center mb-3`}>
+              <View
+                style={tw`w-10 h-10 rounded-xl bg-violet-50 items-center justify-center mr-3`}
+              >
+                <Icon name="cash" size={20} color={tw.color("violet-600")} />
+              </View>
+              <Text style={tw`text-sm font-semibold text-gray-700`}>
+                Total Revenue
               </Text>
-              <Text style={tw`text-gray-500`}>Total Revenue</Text>
-            </Card.Content>
-          </Card>
-
-          <Card style={tw`mb-3 w-[48%]`}>
-            <Card.Content style={tw`items-center`}>
-              <Text style={tw`text-2xl font-bold text-rachel-green`}>
-                Rp {summary.totalProfit.toLocaleString("id-ID")}
-              </Text>
-              <Text style={tw`text-gray-500`}>Total Profit</Text>
-            </Card.Content>
-          </Card>
-
-          <Card style={tw`w-[48%]`}>
-            <Card.Content style={tw`items-center`}>
-              <Text style={tw`text-2xl font-bold text-rachel-blue`}>
-                {summary.totalUnits}
-              </Text>
-              <Text style={tw`text-gray-500`}>Units Sold</Text>
-            </Card.Content>
-          </Card>
-
-          <Card style={tw`w-[48%]`}>
-            <Card.Content style={tw`items-center`}>
-              <Text style={tw`text-2xl font-bold text-rachel-orange`}>
-                {summary.avgProfitMargin.toFixed(1)}%
-              </Text>
-              <Text style={tw`text-gray-500`}>Avg Margin</Text>
-            </Card.Content>
-          </Card>
+            </View>
+            <Text style={tw`text-xl font-bold text-gray-800 mb-1`}>
+              {formatCompactCurrency(summary.totalRevenue)}
+            </Text>
+            <Text style={tw`text-xs text-gray-500`}>Lifetime</Text>
+          </View>
         </View>
 
-        {/* Chart Type Selector */}
-        <Card style={tw`mb-4`}>
-          <Card.Content>
-            <SegmentedButtons
-              value={chartType}
-              onValueChange={(value) =>
-                setChartType(value as "revenue" | "profit" | "units")
-              }
-              buttons={[
-                { value: "revenue", label: "Revenue" },
-                { value: "profit", label: "Profit" },
-                { value: "units", label: "Units" },
-              ]}
-            />
-          </Card.Content>
-        </Card>
-
-        {/* Main Chart */}
-        <Card style={tw`mb-4`}>
-          <Card.Content>
-            <Text style={tw`font-bold mb-4 text-lg`}>
-              Sales Trend -{" "}
-              {timeRange === "week"
-                ? "7 Hari"
-                : timeRange === "month"
-                  ? "30 Hari"
-                  : "1 Tahun"}
+        <View style={tw`w-[48%] mb-3`}>
+          <View
+            style={[
+              tw`bg-white rounded-2xl p-4`,
+              shadowStyles.medium,
+              tw`border border-white`,
+            ]}
+          >
+            <View style={tw`flex-row items-center mb-3`}>
+              <View
+                style={tw`w-10 h-10 rounded-xl bg-green-50 items-center justify-center mr-3`}
+              >
+                <Icon
+                  name="trending-up"
+                  size={20}
+                  color={tw.color("success-600")}
+                />
+              </View>
+              <Text style={tw`text-sm font-semibold text-gray-700`}>
+                Total Profit
+              </Text>
+            </View>
+            <Text style={tw`text-xl font-bold text-gray-800 mb-1`}>
+              {formatCompactCurrency(summary.totalProfit)}
             </Text>
+            <Text style={tw`text-xs text-gray-500`}>Net income</Text>
+          </View>
+        </View>
 
-            {chartData.length > 0 ? (
-              <VictoryChart
-                theme={VictoryTheme.material}
-                width={Math.min(width - 40, 350)}
-                height={250}
-                containerComponent={
-                  <VictoryVoronoiContainer
-                    voronoiDimension="x"
-                    labels={({ datum }) => {
-                      const value =
-                        typeof datum.value === "number" ? datum.value : 0;
-                      return `${datum.date}: Rp ${value.toLocaleString("id-ID")}`;
-                    }}
-                    labelComponent={
-                      <VictoryTooltip
-                        cornerRadius={5}
-                        flyoutStyle={{ fill: "white" }}
+        <View style={tw`w-[48%]`}>
+          <View
+            style={[
+              tw`bg-white rounded-2xl p-4`,
+              shadowStyles.medium,
+              tw`border border-white`,
+            ]}
+          >
+            <View style={tw`flex-row items-center mb-3`}>
+              <View
+                style={tw`w-10 h-10 rounded-xl bg-blue-50 items-center justify-center mr-3`}
+              >
+                <Icon
+                  name="package-variant"
+                  size={20}
+                  color={tw.color("blue-600")}
+                />
+              </View>
+              <Text style={tw`text-sm font-semibold text-gray-700`}>
+                Units Sold
+              </Text>
+            </View>
+            <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
+              {summary.totalUnits}
+            </Text>
+            <Text style={tw`text-xs text-gray-500`}>This period</Text>
+          </View>
+        </View>
+
+        <View style={tw`w-[48%]`}>
+          <View
+            style={[
+              tw`bg-white rounded-2xl p-4`,
+              shadowStyles.medium,
+              tw`border border-white`,
+            ]}
+          >
+            <View style={tw`flex-row items-center mb-3`}>
+              <View
+                style={tw`w-10 h-10 rounded-xl bg-yellow-50 items-center justify-center mr-3`}
+              >
+                <Icon
+                  name="percent"
+                  size={20}
+                  color={tw.color("warning-600")}
+                />
+              </View>
+              <Text style={tw`text-sm font-semibold text-gray-700`}>
+                Avg Margin
+              </Text>
+            </View>
+            <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
+              {summary.avgProfitMargin.toFixed(1)}%
+            </Text>
+            <Text style={tw`text-xs text-gray-500`}>Across products</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Category Distribution */}
+      <View
+        style={[
+          tw`rounded-2xl bg-white p-5`,
+          shadowStyles.medium,
+          tw`border border-gray-100`,
+        ]}
+      >
+        <View style={tw`flex-row justify-between items-center mb-4`}>
+          <Text style={tw`text-lg font-semibold text-gray-800`}>
+            Sales by Category
+          </Text>
+          <TouchableOpacity
+            onPress={refreshData}
+            style={tw`w-8 h-8 rounded-full items-center justify-center bg-gray-100`}
+          >
+            <Icon name="refresh" size={16} color={tw.color("gray-600")} />
+          </TouchableOpacity>
+        </View>
+
+        {categoryData.length > 0 ? (
+          <View style={tw`items-center`}>
+            <VictoryPie
+              data={categoryData}
+              x="category"
+              y="sales"
+              width={200}
+              height={200}
+              colorScale={categoryData.map((item) => item.color)}
+              innerRadius={50}
+              labels={() => ""}
+              padAngle={2}
+              animate={{
+                duration: 500,
+                easing: "cubicInOut",
+              }}
+            />
+            <View style={tw`mt-6 w-full`}>
+              {categoryData.map((item, index) => (
+                <View
+                  key={index}
+                  style={tw`flex-row items-center justify-between mb-3 p-3 bg-gray-50 rounded-xl`}
+                >
+                  <View style={tw`flex-row items-center flex-1`}>
+                    <View
+                      style={[
+                        tw`w-3 h-3 rounded-full mr-3`,
+                        { backgroundColor: item.color },
+                      ]}
+                    />
+                    <View style={tw`flex-row items-center`}>
+                      <Icon
+                        name={getCategoryIcon(item.category)}
+                        size={16}
+                        color={tw.color("gray-500")}
+                        style={tw`mr-2`}
                       />
+                      <Text style={tw`text-sm font-medium text-gray-700`}>
+                        {item.category}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={tw`flex-row items-center`}>
+                    <Text style={tw`text-sm font-bold text-gray-800 mr-2`}>
+                      {item.sales}
+                    </Text>
+                    <Text style={tw`text-xs text-gray-500`}>sales</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : (
+          <View style={tw`h-40 justify-center items-center`}>
+            <View
+              style={tw`w-24 h-24 rounded-full bg-primary-50 items-center justify-center mb-4`}
+            >
+              <Icon
+                name="pie-chart-outline"
+                size={40}
+                color={tw.color("primary-500")}
+              />
+            </View>
+            <Text style={tw`text-gray-500`}>Tidak ada data kategori</Text>
+          </View>
+        )}
+      </View>
+    </Animated.View>
+  );
+
+  const renderProductsTab = () => (
+    <Animated.View
+      style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
+    >
+      <View
+        style={[
+          tw`rounded-2xl bg-white p-5`,
+          shadowStyles.medium,
+          tw`border border-gray-100`,
+        ]}
+      >
+        <View style={tw`flex-row justify-between items-center mb-5`}>
+          <Text style={tw`text-lg font-semibold text-gray-800`}>
+            Product Performance
+          </Text>
+          <Text style={tw`text-sm text-gray-500`}>
+            {products.length} produk
+          </Text>
+        </View>
+
+        {products.length > 0 ? (
+          products.map((product) => {
+            const productSales = sales.filter(
+              (s) => s.productId === product.id,
+            );
+            const unitsSold = productSales.reduce(
+              (sum, s) => sum + s.quantity,
+              0,
+            );
+            const revenue = unitsSold * product.sellingPrice;
+            const salesProgress = getSalesProgress(product);
+
+            return (
+              <TouchableOpacity
+                key={product.id}
+                style={[
+                  tw`flex-row items-center p-4 rounded-2xl mb-3`,
+                  shadowStyles.soft,
+                  tw`bg-white border border-gray-100`,
+                ]}
+              >
+                <View
+                  style={tw`w-12 h-12 rounded-xl bg-primary-50 justify-center items-center mr-4`}
+                >
+                  <Icon
+                    name={getCategoryIcon(product.category)}
+                    size={22}
+                    color={tw.color("primary-500")}
+                  />
+                </View>
+
+                <View style={tw`flex-1`}>
+                  <Text style={tw`font-semibold text-gray-800 mb-1`}>
+                    {product.name}
+                  </Text>
+                  <View style={tw`flex-row items-center mb-2`}>
+                    <View style={tw`flex-row items-center mr-3`}>
+                      <Icon name="tag" size={14} color={tw.color("gray-500")} />
+                      <Text style={tw`text-xs text-gray-500 ml-1`}>
+                        {product.category}
+                      </Text>
+                    </View>
+                    <View style={tw`flex-row items-center`}>
+                      <Icon
+                        name="target"
+                        size={14}
+                        color={tw.color("gray-500")}
+                      />
+                      <Text style={tw`text-xs text-gray-500 ml-1`}>
+                        Target: {product.targetSales}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Progress Bar */}
+                  <View style={tw`h-2 bg-gray-200 rounded-full mb-1.5`}>
+                    <View
+                      style={[
+                        tw`h-full rounded-full`,
+                        salesProgress.progress >= 100
+                          ? tw`bg-success-500`
+                          : salesProgress.progress >= 70
+                            ? tw`bg-warning-500`
+                            : tw`bg-primary-500`,
+                        { width: `${Math.min(salesProgress.progress, 100)}%` },
+                      ]}
+                    />
+                  </View>
+                  <Text style={tw`text-xs text-gray-500`}>
+                    {salesProgress.unitsSold} / {salesProgress.target} terjual
+                  </Text>
+                </View>
+
+                <View style={tw`items-end`}>
+                  <Text style={tw`font-bold text-gray-800 mb-2`}>
+                    {formatCompactCurrency(revenue)}
+                  </Text>
+                  <View
+                    style={[
+                      tw`px-3 py-1.5 rounded-full`,
+                      product.margin >= 50
+                        ? tw`bg-success-100`
+                        : product.margin >= 30
+                          ? tw`bg-warning-100`
+                          : tw`bg-primary-100`,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        tw`text-xs font-semibold`,
+                        product.margin >= 50
+                          ? tw`text-success-700`
+                          : product.margin >= 30
+                            ? tw`text-warning-700`
+                            : tw`text-primary-700`,
+                      ]}
+                    >
+                      {product.margin.toFixed(0)}% margin
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })
+        ) : (
+          <View style={tw`h-40 justify-center items-center`}>
+            <View
+              style={tw`w-24 h-24 rounded-full bg-primary-50 items-center justify-center mb-4`}
+            >
+              <Icon
+                name="package-variant-off"
+                size={40}
+                color={tw.color("primary-500")}
+              />
+            </View>
+            <Text style={tw`text-gray-500`}>Tidak ada produk</Text>
+          </View>
+        )}
+      </View>
+    </Animated.View>
+  );
+
+  const renderTrendsTab = () => (
+    <Animated.View
+      style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
+    >
+      {/* Time Range Selector */}
+      <View style={tw`flex-row gap-2 mb-5`}>
+        {[
+          { value: "week", label: "7 Hari", icon: "calendar-week" },
+          { value: "month", label: "30 Hari", icon: "calendar-month-outline" },
+          { value: "year", label: "1 Tahun", icon: "calendar-blank-outline" },
+        ].map((range) => (
+          <TouchableOpacity
+            key={range.value}
+            style={[
+              tw`flex-1 py-3 rounded-xl items-center`,
+              timeRange === range.value
+                ? tw`bg-primary-500`
+                : tw`bg-white border border-gray-200`,
+              shadowStyles.soft,
+            ]}
+            onPress={() =>
+              handleTimeRangeChange(range.value as "week" | "month" | "year")
+            }
+          >
+            <Icon
+              name={range.icon}
+              size={16}
+              color={timeRange === range.value ? "white" : tw.color("gray-600")}
+              style={tw`mb-1`}
+            />
+            <Text
+              style={[
+                tw`text-xs font-semibold`,
+                timeRange === range.value ? tw`text-white` : tw`text-gray-600`,
+              ]}
+            >
+              {range.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Chart Type Selector */}
+      <View style={tw`flex-row gap-2 mb-5`}>
+        {["revenue", "profit", "units"].map((type) => (
+          <TouchableOpacity
+            key={type}
+            style={[
+              tw`flex-1 py-3 rounded-xl items-center`,
+              chartType === type
+                ? tw`bg-primary-500`
+                : tw`bg-white border border-gray-200`,
+              shadowStyles.soft,
+            ]}
+            onPress={() =>
+              handleChartTypeChange(type as "revenue" | "profit" | "units")
+            }
+          >
+            <Icon
+              name={
+                type === "revenue"
+                  ? "cash"
+                  : type === "profit"
+                    ? "trending-up"
+                    : "package-variant"
+              }
+              size={16}
+              color={chartType === type ? "white" : tw.color("gray-600")}
+              style={tw`mb-1`}
+            />
+            <Text
+              style={[
+                tw`text-xs font-semibold`,
+                chartType === type ? tw`text-white` : tw`text-gray-600`,
+              ]}
+            >
+              {type === "revenue"
+                ? "Revenue"
+                : type === "profit"
+                  ? "Profit"
+                  : "Units"}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Chart */}
+      <View
+        style={[
+          tw`rounded-2xl bg-white p-5`,
+          shadowStyles.medium,
+          tw`border border-gray-100`,
+        ]}
+      >
+        <View style={tw`flex-row justify-between items-center mb-4`}>
+          <Text style={tw`text-lg font-semibold text-gray-800`}>
+            Sales Trend
+          </Text>
+          <Text style={tw`text-sm text-gray-500`}>
+            {timeRange === "week"
+              ? "7 Hari Terakhir"
+              : timeRange === "month"
+                ? "30 Hari Terakhir"
+                : "1 Tahun Terakhir"}
+          </Text>
+        </View>
+
+        {chartData.length > 0 ? (
+          <View style={tw`items-center`}>
+            <VictoryChart
+              theme={VictoryTheme.material}
+              width={Math.min(width - 80, 320)}
+              height={220}
+              padding={{ top: 20, bottom: 50, left: 50, right: 20 }}
+            >
+              <VictoryAxis
+                style={{
+                  axis: { stroke: tw.color("gray-200")! },
+                  tickLabels: {
+                    fontSize: 10,
+                    padding: 8,
+                    fill: tw.color("gray-600")!,
+                    angle: -45,
+                  },
+                  grid: { stroke: tw.color("gray-100")! },
+                }}
+              />
+              <VictoryAxis
+                dependentAxis
+                style={{
+                  axis: { stroke: tw.color("gray-200")! },
+                  tickLabels: {
+                    fontSize: 10,
+                    padding: 5,
+                    fill: tw.color("gray-600")!,
+                  },
+                  grid: { stroke: tw.color("gray-100")! },
+                }}
+                tickFormat={(t) => {
+                  const num = Number(t);
+                  if (num >= 1000000) return `${(num / 1000000).toFixed(0)}jt`;
+                  if (num >= 1000) return `${(num / 1000).toFixed(0)}rb`;
+                  return num.toString();
+                }}
+              />
+              <VictoryLine
+                data={chartData}
+                x="date"
+                y="value"
+                style={{
+                  data: {
+                    stroke: tw.color("primary-500")!,
+                    strokeWidth: 3,
+                    strokeLinecap: "round",
+                  },
+                }}
+                interpolation="natural"
+                animate={{
+                  duration: 500,
+                  easing: "cubicInOut",
+                }}
+              />
+            </VictoryChart>
+          </View>
+        ) : (
+          <View style={tw`h-40 justify-center items-center`}>
+            <View
+              style={tw`w-24 h-24 rounded-full bg-primary-50 items-center justify-center mb-4`}
+            >
+              <Icon
+                name="chart-line"
+                size={40}
+                color={tw.color("primary-500")}
+              />
+            </View>
+            <Text style={tw`text-gray-500`}>Tidak ada data penjualan</Text>
+          </View>
+        )}
+      </View>
+    </Animated.View>
+  );
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
+        <View style={tw`flex-1 justify-center items-center`}>
+          <View
+            style={tw`w-24 h-24 rounded-full bg-primary-50 items-center justify-center mb-4`}
+          >
+            <Icon
+              name="chart-donut"
+              size={40}
+              color={tw.color("primary-500")}
+            />
+          </View>
+          <Text style={tw`text-gray-500`}>Memuat data laporan...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={tw`flex-1 bg-neutral-50`}>
+      <ScrollView
+        style={tw`flex-1`}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={tw`pb-6`}
+      >
+        {/* Header */}
+        <LinearGradient
+          colors={[tw.color("primary-400")!, tw.color("primary-600")!]}
+          style={tw`px-5 pt-14 pb-8 rounded-b-3xl`}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+        >
+          <View style={tw`flex-row justify-between items-center mb-6`}>
+            <View>
+              <Text style={tw`text-2xl font-bold text-white mb-1`}>
+                Analitik & Laporan
+              </Text>
+              <Text style={tw`text-primary-100 text-sm`}>
+                Insights untuk Rachel's Hand
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={refreshData}
+              style={tw`w-10 h-10 rounded-full bg-white/20 items-center justify-center`}
+            >
+              <Icon name="refresh" size={20} color="white" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Tabs */}
+          <View style={[tw`bg-white/20 rounded-2xl p-1.5`, shadowStyles.soft]}>
+            <View style={tw`flex-row`}>
+              {[
+                {
+                  key: "overview",
+                  icon: "chart-box-outline",
+                  label: "Overview",
+                },
+                { key: "products", icon: "tag-outline", label: "Products" },
+                { key: "trends", icon: "trending-up", label: "Trends" },
+              ].map((tab) => (
+                <TouchableOpacity
+                  key={tab.key}
+                  style={[
+                    tw`flex-1 py-2.5 rounded-xl items-center`,
+                    activeTab === tab.key && tw`bg-white`,
+                  ]}
+                  onPress={() => handleTabPress(tab.key as any)}
+                >
+                  <Icon
+                    name={tab.icon}
+                    size={18}
+                    color={
+                      activeTab === tab.key ? tw.color("primary-500") : "white"
                     }
                   />
-                }
+                  <Text
+                    style={[
+                      tw`text-xs font-semibold mt-1`,
+                      activeTab === tab.key
+                        ? tw`text-primary-600`
+                        : tw`text-white`,
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </LinearGradient>
+
+        {/* Content */}
+        <View style={tw`px-5 -mt-4`}>
+          <Animated.View
+            style={{
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }}
+          >
+            {activeTab === "overview" && renderOverviewTab()}
+            {activeTab === "products" && renderProductsTab()}
+            {activeTab === "trends" && renderTrendsTab()}
+          </Animated.View>
+
+          {/* Summary Card */}
+          {products.length > 0 && (
+            <Animated.View
+              style={[
+                tw`mt-4 mb-6`,
+                { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
+              ]}
+            >
+              <View
+                style={[
+                  tw`bg-white rounded-2xl p-5`,
+                  shadowStyles.medium,
+                  tw`border border-gray-100`,
+                ]}
               >
-                <VictoryAxis
-                  style={{
-                    axis: { stroke: "#ccc" },
-                    tickLabels: { fontSize: 10, padding: 5, angle: -45 },
-                  }}
-                />
-                <VictoryAxis
-                  dependentAxis
-                  style={{
-                    axis: { stroke: "#ccc" },
-                    tickLabels: { fontSize: 10 },
-                  }}
-                  tickFormat={(t) => `Rp ${(Number(t) / 1000).toFixed(0)}k`}
-                />
-                <VictoryLine
-                  data={chartData}
-                  x="date"
-                  y="value"
-                  style={{
-                    data: {
-                      stroke: getColor("rachel-purple"),
-                      strokeWidth: 3,
-                    },
-                  }}
-                  interpolation="natural"
-                />
-              </VictoryChart>
-            ) : (
-              <View style={tw`h-40 justify-center items-center`}>
-                <Icon name="chart-line" size={48} color="#ccc" />
-                <Text style={tw`text-gray-500 mt-2`}>
-                  No data available for selected period
+                <Text style={tw`text-base font-semibold text-gray-800 mb-3`}>
+                  📊 Ringkasan Bisnis
                 </Text>
+                <View style={tw`flex-row items-center mb-2`}>
+                  <Icon
+                    name="package-variant"
+                    size={16}
+                    color={tw.color("gray-500")}
+                  />
+                  <Text style={tw`text-sm text-gray-600 ml-2`}>
+                    Total {products.length} produk aktif
+                  </Text>
+                </View>
+                <View style={tw`flex-row items-center mb-2`}>
+                  <Icon name="percent" size={16} color={tw.color("gray-500")} />
+                  <Text style={tw`text-sm text-gray-600 ml-2`}>
+                    Rata-rata margin {summary.avgProfitMargin.toFixed(1)}%
+                  </Text>
+                </View>
+                {summary.bestProduct && (
+                  <View style={tw`flex-row items-center`}>
+                    <Icon
+                      name="crown"
+                      size={16}
+                      color={tw.color("warning-500")}
+                    />
+                    <Text style={tw`text-sm text-gray-600 ml-2`}>
+                      Produk terbaik:{" "}
+                      <Text style={tw`font-semibold`}>
+                        {summary.bestProduct.name}
+                      </Text>{" "}
+                      ({summary.bestProduct.margin.toFixed(1)}%)
+                    </Text>
+                  </View>
+                )}
               </View>
-            )}
-          </Card.Content>
-        </Card>
+            </Animated.View>
+          )}
 
-        {/* Category Distribution */}
-        <Card style={tw`mb-4`}>
-          <Card.Content>
-            <Text style={tw`font-bold mb-4 text-lg`}>Sales by Category</Text>
-
-            {safeCategoryData.length > 0 ? (
-              <View style={tw`flex-row justify-center`}>
-                <VictoryPie
-                  data={safeCategoryData}
-                  x="category"
-                  y="sales"
-                  width={250}
-                  height={250}
-                  colorScale={pieColorScale}
-                  labels={({ datum }) => {
-                    const category = String(datum.category || "other");
-                    const sales = Number(datum.sales || 0);
-                    return `${category}: ${sales}`;
-                  }}
-                  labelRadius={({ innerRadius }) => {
-                    const inner = Number(innerRadius || 0);
-                    return inner + 50;
-                  }}
-                />
-              </View>
-            ) : (
-              <Text style={tw`text-gray-500 text-center`}>
-                No category data available
+          {/* Action Buttons */}
+          <Animated.View
+            style={[
+              tw`flex-row gap-3 mb-6`,
+              { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
+            ]}
+          >
+            <TouchableOpacity
+              style={[
+                tw`flex-1 py-3.5 rounded-xl flex-row justify-center items-center`,
+                shadowStyles.medium,
+                tw`bg-primary-500`,
+              ]}
+              onPress={exportData}
+            >
+              <Icon name="export" size={18} color="white" />
+              <Text style={tw`text-white font-semibold ml-2`}>
+                Export Report
               </Text>
-            )}
-          </Card.Content>
-        </Card>
+            </TouchableOpacity>
 
-        {/* Product Performance Table */}
-        <Card style={tw`mb-4`}>
-          <Card.Content>
-            <Text style={tw`font-bold mb-4 text-lg`}>Product Performance</Text>
+            <TouchableOpacity
+              style={[
+                tw`w-14 rounded-xl items-center justify-center bg-white border border-gray-200`,
+                shadowStyles.soft,
+              ]}
+              onPress={refreshData}
+            >
+              <Icon name="download" size={20} color={tw.color("gray-600")} />
+            </TouchableOpacity>
+          </Animated.View>
 
-            <DataTable>
-              <DataTable.Header>
-                <DataTable.Title>Product</DataTable.Title>
-                <DataTable.Title numeric>Margin</DataTable.Title>
-                <DataTable.Title numeric>Sold</DataTable.Title>
-                <DataTable.Title numeric>Revenue</DataTable.Title>
-              </DataTable.Header>
-
-              {products.slice(0, 5).map((product) => {
-                const productSales = sales.filter(
-                  (s) => s.productId === product.id,
-                );
-                const unitsSold = productSales.reduce(
-                  (sum, s) => sum + s.quantity,
-                  0,
-                );
-                const revenue = unitsSold * product.sellingPrice;
-
-                return (
-                  <DataTable.Row key={product.id}>
-                    <DataTable.Cell>
-                      <Text style={tw`font-medium`}>
-                        {product.name.length > 15
-                          ? product.name.substring(0, 15) + "..."
-                          : product.name}
-                      </Text>
-                    </DataTable.Cell>
-                    <DataTable.Cell numeric>
-                      <Text
-                        style={tw.style(
-                          product.margin >= 50
-                            ? "text-rachel-green"
-                            : product.margin >= 30
-                              ? "text-rachel-yellow"
-                              : "text-rachel-pink",
-                        )}
-                      >
-                        {product.margin.toFixed(1)}%
-                      </Text>
-                    </DataTable.Cell>
-                    <DataTable.Cell numeric>
-                      <Text>{unitsSold}</Text>
-                    </DataTable.Cell>
-                    <DataTable.Cell numeric>
-                      <Text style={tw`font-bold`}>
-                        Rp {revenue.toLocaleString("id-ID")}
-                      </Text>
-                    </DataTable.Cell>
-                  </DataTable.Row>
-                );
+          {/* Last Updated */}
+          <View style={tw`items-center pb-4`}>
+            <Text style={tw`text-xs text-gray-400`}>
+              Data diperbarui:{" "}
+              {new Date().toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
               })}
-            </DataTable>
-          </Card.Content>
-        </Card>
-
-        {/* Export Button */}
-        <Button
-          mode="outlined"
-          onPress={exportData}
-          style={tw`mb-8`}
-          icon={() => <Icon name="export" size={20} />}
-        >
-          Export Data
-        </Button>
-      </View>
-    </ScrollView>
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
