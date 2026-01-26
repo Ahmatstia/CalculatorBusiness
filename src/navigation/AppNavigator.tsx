@@ -457,7 +457,7 @@ function MainContainer() {
             }}
           />
           <Stack.Screen
-            name="AddSale"
+            name="Sales"
             component={AddSaleScreen}
             options={{
               headerShown: false,
@@ -477,7 +477,6 @@ function MainContainer() {
               headerShown: false,
             }}
           />
-          <Stack.Screen name="Sales" component={PlaceholderScreen} />
           <Stack.Screen name="Notifications" component={PlaceholderScreen} />
         </Stack.Navigator>
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />

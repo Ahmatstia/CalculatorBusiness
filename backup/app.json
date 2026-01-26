@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "rachels-hand",
+    "slug": "rachels-hand",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 34,
+            "targetSdkVersion": 34,
+            "minSdkVersion": 21,
+            "buildToolsVersion": "34.0.0",
+            "kotlinVersion": "1.9.0",
+            "packagingOptions": {
+              "pickFirst": ["**/*.so", "**/libc++_shared.so"]
+            }
+          }
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.princcesrachel.rachelshand",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo.png",
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "web": {
+      "favicon": "./assets/logo.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0dec2018-4f9a-4764-84bb-eee5d68d19bc"
+      }
+    }
+  }
+}

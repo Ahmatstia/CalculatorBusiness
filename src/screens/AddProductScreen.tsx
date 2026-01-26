@@ -335,7 +335,7 @@ export default function AddProductScreen({ navigation }: any) {
       {/* Title */}
       <View style={tw`mb-4 pt-2`}>
         <Text style={tw`text-2xl font-bold text-gray-800 mb-1`}>
-          Detail Produk
+          Tambah Produk
         </Text>
         <Text style={tw`text-gray-500`}>Informasi dasar produk baru</Text>
       </View>
@@ -1768,7 +1768,7 @@ export default function AddProductScreen({ navigation }: any) {
   const getStepTitle = () => {
     switch (step) {
       case 1:
-        return "Detail Produk";
+        return "Tambah Produk";
       case 2:
         return "Rencana Produksi";
       case 3:

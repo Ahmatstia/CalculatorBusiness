@@ -823,6 +823,12 @@ export default function ReportsScreen({ navigation }: any) {
           end={{ x: 1, y: 0 }}
         >
           <View style={tw`flex-row justify-between items-center mb-6`}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={tw`w-10 h-10 rounded-full bg-white/20 items-center justify-center`}
+            >
+              <Icon name="arrow-left" size={20} color="white" />
+            </TouchableOpacity>
             <View>
               <Text style={tw`text-2xl font-bold text-white mb-1`}>
                 Analitik & Laporan
@@ -832,7 +838,7 @@ export default function ReportsScreen({ navigation }: any) {
               </Text>
             </View>
             <TouchableOpacity
-              onPress={refreshData}
+              onPress={loadData}
               style={tw`w-10 h-10 rounded-full bg-white/20 items-center justify-center`}
             >
               <Icon name="refresh" size={20} color="white" />

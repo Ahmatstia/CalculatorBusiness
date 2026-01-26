@@ -398,7 +398,7 @@ export default function HomeScreen({ navigation }: any) {
                   icon: "chart-line",
                   label: "Analisis",
                   color: "blue-600",
-                  screen: "Analytics",
+                  screen: "Reports",
                 },
                 {
                   icon: "calculator-variant",
