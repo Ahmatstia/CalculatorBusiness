@@ -17,7 +17,7 @@ import {
   VictoryAxis,
   VictoryPie,
 } from "victory-native";
-import { LinearGradient } from "expo-linear-gradient";
+import LinearGradient from "react-native-linear-gradient";
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { storage } from "../utils/storage";

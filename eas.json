@@ -19,7 +19,8 @@
         "gradleCommand": ":app:assembleRelease"
       },
       "env": {
-        "EXPO_NO_DEFAULT_GRADLE_CACHE": "true"
+        "EXPO_NO_DEFAULT_GRADLE_CACHE": "true",
+        "EXPO_ANDROID_GRADLE_VERSION": "7.5.1"
       }
     },
     "production": {
@@ -27,6 +28,9 @@
       "android": {
         "buildType": "app-bundle",
         "gradleCommand": ":app:bundleRelease"
+      },
+      "env": {
+        "EXPO_ANDROID_GRADLE_VERSION": "7.5.1"
       }
     }
   },

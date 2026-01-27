@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { TextInput, Snackbar } from "react-native-paper";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
-import { LinearGradient } from "expo-linear-gradient";
+import LinearGradient from "react-native-linear-gradient";
 import { tw } from "../utils/twConfig";
 import { shadowStyles } from "../utils/twConfig";
 import { businessCalculations } from "../utils/businessCalculations";

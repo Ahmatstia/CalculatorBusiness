@@ -34,6 +34,6 @@
         "projectId": "0dec2018-4f9a-4764-84bb-eee5d68d19bc"
       }
     },
-    "plugins": []
+    "plugins": ["expo-system-ui"]
   }
 }
